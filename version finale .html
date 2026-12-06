@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cartes Scolaires Bénin - En Un Clic</title>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#eef2f0}
+.hidden{display:none!important}
+.flag-thin{display:flex;width:100%;height:6px}
+.flag-thin div{flex:1}
+.flag-thin .g{background:#008751}.flag-thin .y{background:#fcd116}.flag-thin .r{background:#e8112d}
+.home{min-height:100vh;background:linear-gradient(180deg,#0f3d2e,#008751);color:#fff;text-align:center;display:flex;flex-direction:column}
+.home-inner{padding:30px 16px 0}
+.home .badge{background:#fcd116;color:#000;padding:6px 14px;border-radius:20px;font-weight:800;font-size:12px;display:inline-block}
+.home h1{font-size:28px;line-height:1.3;margin:20px 0 10px}
+.home h1 span{color:#fcd116}
+.home p{font-size:15px;opacity:.9;line-height:1.5;max-width:480px;margin:auto}
+.btn-conn{margin:22px auto 0;background:#fcd116;color:#000;border:0;padding:16px 30px;border-radius:30px;font-weight:900;font-size:17px;width:280px;max-width:90%;cursor:pointer}
+.btn-dash{margin:12px auto 0;background:#fff;color:#0f3d2e;border:0;padding:14px 20px;border-radius:30px;font-weight:800;width:280px;max-width:90%;cursor:pointer}
+.home-info-box{background:#fff;color:#0f3d2e;border:3px solid #fcd116;border-radius:14px;padding:12px 14px;max-width:480px;margin:14px auto 0;text-align:center;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.home-info-box b{color:#001a8a}
+.home-info-box .prix{font-weight:900;color:#b40000}
+.credit-box{background:#fff;color:#0f3d2e;border-radius:14px;padding:14px 16px;max-width:480px;width:100%;margin:18px auto 35px;border-left:8px solid #fcd116;text-align:left;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+.credit-box b{color:#001a8a;font-size:15px}
+.credit-box span{color:#008751;font-weight:800}
+.credit-box p{color:#333;font-size:13px;margin:6px 0 0;opacity:1}
+.contact-btns{display:flex;gap:8px;margin-top:8px}
+.contact-btns a{flex:1;color:#fff;text-decoration:none;text-align:center;padding:10px;border-radius:8px;font-weight:800;font-size:13px}
+.cards-demo{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.demo{width:150px;height:95px;background:#fff;border-radius:8px;color:#000;padding:8px;text-align:left;font-size:9px;border:3px solid #001a8a}
+.demo b{color:#001a8a}
+.maint-banner{background:#ff0000;color:#fff;font-weight:900;text-align:center;padding:12px 10px;font-size:15px;border:3px solid #fff;border-radius:10px;max-width:480px;margin:14px auto 0;animation:blink 1s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.6}}
+.maint-all{background:#ff0000;color:#fff;font-weight:900;text-align:center;padding:12px;border-radius:12px;max-width:560px;margin:12px auto;font-size:14px}
+.drawer{position:fixed;top:0;left:-100%;width:92%;max-width:380px;height:100%;background:#fff;transition:.3s;z-index:99;padding:18px;overflow:auto;box-shadow:0 0 20px #0005}
+.drawer.open{left:0}
+.overlay{position:fixed;inset:0;background:#0008;display:none;z-index:90}
+.overlay.show{display:block}
+label{font-size:13px;font-weight:700;display:block;margin-top:10px}
+input,select{width:100%;padding:11px;border:1px solid #ccc;border-radius:8px;margin-top:4px;font-size:14px}
+input[type=checkbox]{width:18px;height:18px;display:inline-block;vertical-align:middle;margin:0 6px 0 0;padding:0}
+.check-line{background:#f0f7ff;border:1px solid #001a8a;border-radius:8px;padding:10px;margin-top:12px;font-size:13px}
+.nb-rouge{color:#d80000;font-weight:800;font-size:12.5px;line-height:1.5;margin-top:8px;background:#ffecec;border:1px solid #ff9a9a;padding:8px 10px;border-radius:8px}
+.btn-main{width:100%;padding:13px;border:0;border-radius:10px;background:#0f3d2e;color:#fff;font-weight:800;font-size:15px;margin-top:14px;cursor:pointer}
+.btn-yellow{width:100%;padding:12px;border:0;border-radius:10px;background:#e6a817;color:#000;font-weight:800;margin-top:10px;cursor:pointer}
+.link{color:#001a8a;text-align:center;font-size:13px;margin-top:10px;cursor:pointer;font-weight:700}
+.close{float:right;font-size:22px;cursor:pointer}
+.topbar{background:#0f3d2e;color:#fff;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.header-compact{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#0f3d2e;color:#fff;padding:10px 12px}
+.header-stack{line-height:1.35;min-width:0}
+.header-stack .h-nom{font-size:15px;font-weight:900}
+.header-stack .h-prenom{font-size:14px;font-weight:700}
+.header-stack .h-ecole{font-size:12px;opacity:.9}
+.credit-top{position:sticky;top:0;z-index:50;background:linear-gradient(90deg,#001a8a,#008751);color:#fff;text-align:center;padding:10px 12px;font-size:13px;line-height:1.4;border-bottom:3px solid #fcd116}
+.credit-top b{color:#fcd116}
+.dash-title{text-align:center;margin:16px 10px 0}
+.dash-title h2{color:#0f3d2e;margin:0;font-size:21px}
+.dash-title p{color:#555;font-size:13px;margin:4px 0 0}
+.lisez-box{background:#fff8dc;border:2px solid #e6a817;border-radius:12px;padding:13px 14px;max-width:560px;margin:12px auto}
+.lisez-box h3{margin:0;color:#b40000;font-size:15px}
+.lisez-box ul{margin:8px 0 0;padding-left:18px;font-size:13px;line-height:1.6;color:#333}
+.lisez-box li b{color:#001a8a}
+.box{background:#fff;padding:14px;border-radius:14px;max-width:560px;margin:12px auto}
+.row{display:flex;gap:8px}
+.row>div{flex:1}
+.colors{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}
+.color{width:42px;height:42px;border-radius:50%;border:4px solid #ddd;cursor:pointer}
+.color.sel{border-color:#000}
+.student{border:2px solid #0f3d2e;border-radius:12px;padding:10px;margin-top:12px;background:#f8fffb}
+.mini{width:60px;height:70px;object-fit:cover;border:1px solid #000;margin-top:6px;display:none}
+#output{display:none;max-width:900px;margin:auto;padding:0 8px}
+.page{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.page.page-6{grid-template-rows:repeat(3,1fr)}
+.page.page-8{grid-template-rows:repeat(4,1fr)}
+.school-card{width:100%;aspect-ratio:1.58/1;background:var(--bg,#ffffff);position:relative;overflow:hidden;padding:6px 8px 22px;border:3px solid var(--c,#001a8a)}
+.top{display:flex;justify-content:space-between;text-align:center;font-size:7.5px;line-height:1.25;margin-top:2px}
+.top b{font-size:8px}
+.rp{text-align:center;font-size:7.5px;font-weight:700;border-top:1px solid #000;border-bottom:1px solid #000;padding:2px;margin:3px 0;background:var(--c,#001a8a);color:#fff}
+.title{text-align:center}
+.title h2{font-size:12px;margin:2px 0;color:var(--c,#001a8a)}
+.title h3{font-size:11px;margin:0;color:var(--c,#001a8a)}
+.info{font-size:10px;line-height:1.75;margin-top:4px;width:68%}
+.lbl{color:var(--c,#001a8a);font-weight:900;text-transform:uppercase;font-size:10px}
+.info b{color:#000}
+.photo-box{position:absolute;right:8px;top:112px;width:88px;height:92px;border:2px solid var(--c,#001a8a);overflow:hidden;background:#eee}
+.photo-box img{width:100%;height:100%;object-fit:cover;object-position:top center}
+.sign-label{position:absolute;right:8px;top:206px;font-size:7px;width:88px;text-align:center;border-top:1px solid #000;padding-top:1px}
+.flag-center{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);width:55%;height:12px;display:flex;border:1px solid #000}
+.flag-center div{flex:1}
+.g{background:#008751}.y{background:#fcd116}.r{background:#e8112d}
+.verso h2{text-align:center;font-size:12px;margin:3px 0 0;color:var(--c,#001a8a)}
+.verso h3{text-align:center;font-size:12px;margin:1px 0;color:var(--c,#001a8a)}
+.directeur{text-align:center;font-size:9.5px;margin-top:6px}
+.directeur .lbl2{color:var(--c,#001a8a);font-weight:900}
+.cachet-under{width:130px;height:52px;margin:3px auto;overflow:hidden}
+.cachet-under img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply;border:0;outline:none}
+.qr-box{position:absolute;left:8px;bottom:26px;width:58px;height:58px;border:1px solid #000;background:#fff}
+.qr-box img{width:100%;height:100%}
+.creator-box{background:linear-gradient(90deg,#001a8a,#008751);color:#fff;border-radius:14px;padding:14px;max-width:560px;margin:12px auto;text-align:center}
+.creator-box h3{margin:0 0 10px;color:#fcd116;font-size:16px}
+.creator-stats{display:flex;gap:8px}
+.creator-stat{flex:1;background:#fff;color:#000;border-radius:10px;padding:10px 4px}
+.creator-stat b{font-size:22px;display:block;color:#0f3d2e}
+.creator-stat span{font-size:11px;color:#555}
+.creator-table-wrap{background:#fff;border-radius:12px;padding:10px;max-width:560px;margin:12px auto;overflow:auto;text-align:left}
+.creator-table-wrap h3{color:#0f3d2e;margin:0 0 8px;font-size:15px;text-align:center}
+table.creator-table{width:100%;border-collapse:collapse;font-size:12.5px;color:#000}
+table.creator-table th{background:#0f3d2e;color:#fff;padding:8px 6px;text-align:left;white-space:nowrap}
+table.creator-table td{padding:8px 6px;border-bottom:1px solid #eee;white-space:nowrap}
+.btn-maint-on{width:100%;padding:13px;border:0;border-radius:10px;background:#ff0000;color:#fff;font-weight:900;font-size:15px;margin-top:12px;cursor:pointer}
+.btn-maint-off{width:100%;padding:13px;border:0;border-radius:10px;background:#16a34a;color:#fff;font-weight:900;font-size:15px;margin-top:12px;cursor:pointer}
+.maint-status{font-weight:900;font-size:14px;margin-top:8px}
+.choose-wrap{max-width:560px;margin:20px auto;padding:0 14px;text-align:center}
+.choose-card{background:#fff;border-radius:16px;padding:20px;margin-top:14px;cursor:pointer;border:3px solid #001a8a}
+.choose-card.green{border-color:#008751}
+.choose-card h2{margin:0;color:#0f3d2e}
+.choose-card p{color:#555;font-size:13px}
+.pay-box{background:#fff;border:3px solid #e60000;border-radius:14px;padding:14px;max-width:560px;margin:12px auto;text-align:center}
+.pay-box h3{color:#e60000;margin:0}
+.momo-box{background:#f0f7ff;border:2px solid #001a8a;border-radius:12px;padding:12px;text-align:left;margin:12px 0}
+.momo-line{display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid #ddd;border-radius:8px;padding:9px 10px;margin:6px 0}
+.momo-line b{font-size:15px}
+.momo-num{font-size:17px;font-weight:900;color:#001a8a;letter-spacing:1px}
+.valid-box{background:#fff;border-radius:12px;padding:12px;max-width:560px;margin:12px auto}
+.valid-item-attente{background:#ffecec;border:3px solid #ff0000;border-radius:12px;padding:12px;margin:10px 0}
+.valid-item-attente h4{margin:0;font-size:16px;text-align:center;background:#ff0000;color:#fff;padding:8px;border-radius:8px}
+.valid-item-valide{background:#e6f7ee;border:3px solid #16a34a;border-radius:12px;padding:12px;margin:10px 0}
+.valid-item-valide h4{margin:0;font-size:16px;text-align:center;background:#16a34a;color:#fff;padding:8px;border-radius:8px}
+.attente-rouge{background:#ffecec!important;border:4px solid #ff0000!important}
+.attente-rouge h3{color:#ff0000!important}
+.valide-vert{background:#e6f7ee!important;border:4px solid #16a34a!important}
+.valide-vert h3{color:#008751!important}
+.calc-box{background:#fff8dc;border:2px solid #e6a817;border-radius:10px;padding:10px;margin:10px 0;font-size:14px;line-height:1.7;text-align:left}
+.online-dot{display:inline-block;width:10px;height:10px;background:#16a34a;border-radius:50%;margin-right:4px}
+.price-tag{display:inline-block;background:#fcd116;color:#000;font-weight:900;padding:4px 10px;border-radius:20px;font-size:13px;margin-top:6px}
+.bureau-wrap{max-width:600px;margin:0 auto;padding:12px}
+@media print{
+body{background:#fff}
+@page{size:A4 portrait;margin:5mm}
+body *{visibility:hidden}
+#output,#output *{visibility:visible}
+#output{display:block!important;max-width:none;padding:0;position:absolute;top:0;left:0;width:100%}
+.no-print,.header-compact,.drawer,.overlay,#home,#choose,#bureau,.credit-top{display:none!important}
+.page{page-break-after:always;gap:5px;margin-bottom:0}
+.page.page-6{height:210mm}
+.page.page-8{height:287mm}
+.school-card{break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div id="home" class="home">
+<div class="flag-thin"><div class="g"></div><div class="y"></div><div class="r"></div></div>
+<div class="home-inner">
+<div style="text-align:center"><span class="badge">🇧🇯 BÉNIN • TIgor-TIC</span></div>
+<div id="maintHomeBanner" class="maint-banner hidden">🚧 PLATEFORME EN MAINTENANCE 🚧<br><span style="font-size:12px;font-weight:700">Veuillez revenir plus tard. Merci de votre compréhension.</span></div>
+<h1>Bienvenue sur la plateforme<br>de réalisation des<br><span>Cartes Scolaires<br>en Un Clic</span></h1>
+<p>Pour toutes les écoles du Bénin.<br>Remplis, génère et imprime tes cartes recto verso, pour toute ta classe.</p>
+<div class="cards-demo"><div class="demo"><b>CARTE D'IDENTITÉ SCOLAIRE</b><br><br><span style="color:#001a8a;font-weight:900">NOM :</span> ...<br><span style="color:#008751;font-weight:900">Prénoms :</span> ...<br>Classe : CM2</div><div class="demo"><b>CARTE D'IDENTITÉ SCOLAIRE</b><br><br><span style="color:#001a8a;font-weight:900">NOM :</span> ...<br><span style="color:#008751;font-weight:900">Prénoms :</span> ...<br>Classe : CM2</div></div>
+<br>
+<button type="button" id="btnConnHome" class="btn-conn" onclick="openDrawer()">🔐 CONNEXION</button>
+<p style="font-size:13px;margin:8px auto 0;color:#fcd116;font-weight:700;max-width:320px">👆 Clique ici pour te connecter, que tu sois utilisateur ou créateur.</p>
+<br>
+<button type="button" id="btnDash" class="btn-dash hidden" onclick="goDash()">➡️ ALLER À MON COMPTE</button>
+<div class="home-info-box">ℹ️ <b>Directeurs et Enseignants</b><br>🎁 <b>5 cartes gratuites pour tester</b><br><span class="prix">PRIMAIRE : 100F / carte • SECONDAIRE : 150F / carte</span></div>
+<div class="credit-box">
+<b>👨‍🏫 Plateforme créée par Mr TOGLA Igor</b>
+<p>Enseignant dans la <span>Circonscription Scolaire de Ségbana</span></p>
+<p style="margin-top:10px;border-top:1px solid #eee;padding-top:10px">📩 Pour des informations ou des suggestions,<br>n'hésitez pas à me contacter :</p>
+<div class="contact-btns">
+<a href="https://wa.me/2290191945562" style="background:#25D366">💬 WhatsApp<br>01 91 94 55 62</a>
+<a href="tel:+2290198865006" style="background:#001a8a">📞 Appel<br>01 98 86 50 06</a>
+</div>
+</div>
+</div>
+<div class="flag-thin"><div class="g"></div><div class="y"></div><div class="r"></div></div>
+</div>
+<div id="overlay" class="overlay" onclick="closeDrawer()"></div>
+<div id="drawer" class="drawer">
+<span class="close" onclick="closeDrawer()">✖</span>
+<div id="viewLogin">
+<h2 style="color:#0f3d2e;margin-top:30px">Connexion</h2>
+<div id="maintLoginMsg" class="hidden" style="background:#ff0000;color:#fff;padding:10px;border-radius:8px;font-size:13px;font-weight:800;text-align:center">🚧 PLATEFORME EN MAINTENANCE 🚧</div>
+<label>E-mail</label><input id="loginId" type="email" placeholder="Ex: exemple@gmail.com">
+<label>Mot de passe</label><input id="loginPass" type="password">
+<button type="button" class="btn-main" onclick="doLogin()">SE CONNECTER</button>
+<div class="link" onclick="showView('forgot')">Mot de passe oublié ? Clique ici</div>
+<div class="link" onclick="showView('signup')">Pas encore de compte ? Crée un compte</div>
+<div id="creatorSignupLink" class="link hidden" onclick="showView('creatorSignup')">Créer mon compte de suivi (Créateur) - 1 seul compte</div>
+<p id="loginMsg" style="color:red;font-size:13px"></p>
+</div>
+<div id="viewSignup" class="hidden">
+<h2 style="color:#0f3d2e;margin-top:30px">Créer un compte</h2>
+<label>Nom</label><input id="s-nom"><label>Prénoms</label><input id="s-prenom">
+<label>E-mail</label><input id="s-email" type="email" placeholder="Ex: exemple@gmail.com">
+<label>Numéro WhatsApp</label><input id="s-tel" type="tel" placeholder="Ex: 01 XX XX XX XX">
+<label>Tu es :</label><select id="s-poste"><option value=""></option><option>Directeur</option><option>Enseignant</option></select>
+<label>Département</label><select id="s-dep"><option value=""></option><option>Alibori</option><option>Atacora</option><option>Atlantique</option><option>Borgou</option><option>Collines</option><option>Couffo</option><option>Donga</option><option>Littoral</option><option>Mono</option><option>Ouémé</option><option>Plateau</option><option>Zou</option></select>
+<label>Commune</label><input id="s-commune"><label>École / CEG</label><input id="s-ecole">
+<label>Crée ton mot de passe</label><input id="s-pass" type="password">
+<button type="button" class="btn-main" onclick="doSignup()">CRÉER MON COMPTE</button>
+<div class="link" onclick="showView('login')">J'ai déjà un compte, me connecter</div>
+<p id="signupMsg" style="color:red;font-size:13px"></p>
+</div>
+<div id="viewCreatorSignup" class="hidden">
+<h2 style="color:#001a8a;margin-top:30px">Créer mon compte de suivi (Créateur)</h2>
+<p style="font-size:13px;color:#555">C'est toi qui choisis ton E-mail et ton mot de passe de suivi. <b>Après ta création, ce bouton disparaîtra pour toujours, toi seul auras ce compte.</b></p>
+<label>Nom</label><input id="c-nom" placeholder="Ex: TOGLA">
+<label>Prénoms</label><input id="c-prenom" placeholder="Ex: Igor">
+<label>Ton E-mail de suivi</label><input id="c-email" type="email" placeholder="Ton E-mail de suivi">
+<label>Numéro WhatsApp</label><input id="c-tel" type="tel" placeholder="Ex: 01 XX XX XX XX">
+<label>Crée ton mot de passe de suivi</label><input id="c-pass" type="password" placeholder="Choisis ton mot de passe">
+<button type="button" class="btn-main" style="background:#001a8a" onclick="doCreatorSignup()">CRÉER MON COMPTE DE SUIVI</button>
+<div class="link" onclick="showView('login')">J'ai déjà mon compte de suivi, me connecter</div>
+<p id="creatorSignupMsg" style="color:red;font-size:13px"></p>
+</div>
+<div id="viewForgot" class="hidden">
+<h2 style="color:#0f3d2e;margin-top:30px">Mot de passe oublié</h2>
+<p style="font-size:12px;color:#555">Ça marche pour ton compte utilisateur ET pour ton compte de suivi.</p>
+<label>Ton E-mail (celui du compte)</label><input id="f-nom" type="email" placeholder="Ex: exemple@gmail.com">
+<label>Nouveau mot de passe</label><input id="f-pass" type="password">
+<button type="button" class="btn-main" onclick="doForgot()">CHANGER LE MOT DE PASSE</button>
+<div class="link" onclick="showView('login')">Retour à la connexion</div>
+<p id="forgotMsg" style="color:green;font-size:13px"></p>
+</div>
+</div>
+<div id="bureau" class="hidden">
+<div class="credit-top">👨‍🏫 Plateforme créée par <b>Mr TOGLA Igor</b> — Enseignant dans la Circonscription Scolaire de <b>Ségbana</b></div>
+<div class="topbar no-print"><div><b id="bureauName">👑 BUREAU CRÉATEUR</b><br><span id="bureauEmail" style="font-size:11px;opacity:.8"></span></div><button type="button" onclick="logoutCreator()" style="background:#fcd116;border:0;padding:8px 12px;border-radius:8px;font-weight:800;cursor:pointer">Déconnexion</button></div>
+<div class="bureau-wrap">
+<div id="maintForAllBureau" class="maint-all hidden">🚧 PLATEFORME EN MAINTENANCE 🚧</div>
+<div class="creator-box">
+<h3>👑 MON SUIVI CRÉATEUR - EN DIRECT PARTOUT AU BÉNIN</h3>
+<p style="font-size:12px;margin:0 0 8px"><span class="online-dot"></span> Connecté - Tu vois tous les utilisateurs de tout le Bénin</p>
+<div class="creator-stats">
+<div class="creator-stat"><b id="statUsers">0</b><span>Utilisateurs inscrits</span></div>
+<div class="creator-stat"><b id="statConnexions">0</b><span>Connexions</span></div>
+<div class="creator-stat"><b id="statCartes">0</b><span>Cartes générées</span></div>
+</div>
+<div id="maintControl">
+<p id="maintStatus" class="maint-status">État : 🟢 Plateforme OUVERTE</p>
+<button type="button" id="btnMaint" class="btn-maint-on" onclick="toggleMaintenance()">🚧 METTRE EN MAINTENANCE</button>
+</div>
+</div>
+<div id="creatorValidWrap" class="valid-box">
+<h3 style="text-align:center;color:#b40000;margin:0">💰 Demandes de paiement</h3>
+<p style="text-align:center;font-size:12px;color:#555;margin:6px 0 0">🔴 ROUGE / ROSE = En attente &nbsp; | &nbsp; 🟢 VERT = Validé<br>PRIMAIRE 100F • SECONDAIRE 150F</p>
+<div id="creatorValidList"></div>
+<p id="creatorValidEmpty" style="text-align:center;color:#888;font-size:13px">Aucune demande pour le moment.</p>
+<div id="creatorValidValideList"></div>
+</div>
+<div id="creatorTableWrap" class="creator-table-wrap">
+<h3>👥 Liste des utilisateurs - Tout le Bénin (en direct)</h3>
+<label style="margin-top:0">🔍 Rechercher (nom, école, commune, E-mail)</label>
+<input id="creatorSearch" placeholder="Ex: TOGLA, EPP Ségbana..." oninput="updateCreatorBox()">
+<div style="overflow:auto;margin-top:8px">
+<table class="creator-table"><thead><tr><th>N°</th><th>Nom</th><th>Prénoms</th><th>E-mail</th><th>Poste</th><th>École</th><th>Commune</th><th>Département</th><th>Tél</th></tr></thead><tbody id="creatorTableBody"></tbody></table>
+</div>
+<p id="creatorEmpty" style="text-align:center;color:#888;font-size:12px"></p>
+</div>
+<button type="button" class="btn-main" style="background:#001a8a" onclick="backToHomeFromBureau()">🏠 RETOUR À L'ACCUEIL</button>
+</div>
+</div>
+<div id="choose" class="hidden">
+<div class="credit-top">👨‍🏫 Plateforme créée par <b>Mr TOGLA Igor</b> — Enseignant dans la Circonscription Scolaire de <b>Ségbana</b></div>
+<div class="header-compact no-print">
+<div class="header-stack"><div class="h-nom" id="chooseNom">Mon Compte</div><div class="h-prenom" id="choosePrenom"></div><div class="h-ecole" id="chooseEcole"></div></div>
+<button type="button" onclick="logout()" style="background:#fcd116;border:0;padding:8px 10px;border-radius:8px;font-weight:800;cursor:pointer;flex-shrink:0">Déconnexion</button>
+</div>
+<div id="maintChooseBanner" class="maint-all hidden">🚧 PLATEFORME EN MAINTENANCE 🚧<br><span style="font-size:12px">Veuillez revenir plus tard.</span></div>
+<div class="choose-wrap">
+<h2 style="color:#0f3d2e">Que veux-tu créer ?</h2>
+<p style="color:#555;font-size:14px">Choisis ton ordre d'enseignement</p>
+<div class="choose-card" onclick="chooseOrder('primaire')"><h2>🏫 PRIMAIRE</h2><p>CI - CP - CE1 - CE2 - CM1 - CM2</p><span class="price-tag">💰 100F / carte après les 5 gratuites</span><p style="color:#001a8a;font-weight:800">👆 Clique ici pour le Primaire</p></div>
+<div class="choose-card green" onclick="chooseOrder('secondaire')"><h2>🎓 SECONDAIRE</h2><p>1er Cycle : 6ème à 3ème<br>2ème Cycle : 2nde à TLE</p><span class="price-tag">💰 150F / carte après les 5 gratuites</span><p style="color:#008751;font-weight:800">👆 Clique ici pour le Secondaire</p></div>
+</div>
+</div>
+<div id="dash" class="hidden">
+<div class="credit-top no-print">👨‍🏫 Plateforme créée par <b>Mr TOGLA Igor</b> — Enseignant dans la Circonscription Scolaire de <b>Ségbana</b></div>
+<div class="header-compact no-print">
+<div class="header-stack"><div class="h-nom" id="userNom">Mon Compte</div><div class="h-prenom" id="userPrenom"></div><div class="h-ecole" id="userEcole"></div></div>
+<div style="display:flex;flex-direction:column;gap:6px;flex-shrink:0"><button type="button" onclick="backToChoose()" style="background:#fff;color:#0f3d2e;border:0;padding:8px 10px;border-radius:8px;font-weight:800;cursor:pointer">🔄 Changer</button><button type="button" onclick="logout()" style="background:#fcd116;border:0;padding:8px 10px;border-radius:8px;font-weight:800;cursor:pointer">Déconnexion</button></div>
+</div>
+<div class="no-print">
+<div id="maintForAll" class="maint-all hidden">🚧 PLATEFORME EN MAINTENANCE 🚧<br><span style="font-size:12px">Veuillez revenir plus tard. Merci de votre compréhension.</span></div>
+<div id="maintUserBlock" class="hidden" style="background:#ff0000;color:#fff;border-radius:12px;padding:18px;max-width:560px;margin:16px auto;text-align:center">
+<h2 style="margin:0">🚧 PLATEFORME EN MAINTENANCE 🚧</h2>
+<p>Veuillez revenir plus tard.<br>Merci de votre compréhension.</p>
+<button type="button" onclick="logout()" style="background:#fff;color:#000;border:0;padding:10px 18px;border-radius:8px;font-weight:800;cursor:pointer">RETOUR À L'ACCUEIL</button>
+</div>
+<div id="normalDashContent">
+<div class="dash-title"><h2 id="dashTitle">🎓 Création de carte scolaire en un clic.</h2><p>Bienvenue dans ton espace personnel</p><p id="prixInfo" style="font-weight:900;color:#001a8a;font-size:14px;margin-top:6px">💰 Prix : 100F / carte</p></div>
+<div id="attenteBox" class="box hidden attente-rouge" style="text-align:center">
+<h3 style="margin:0">🔴 ⏳ PAIEMENT EN ATTENTE DE VALIDATION</h3>
+<p style="font-size:13px;color:#333">Ta demande de <b id="attenteNb">0</b> cartes (<b id="attenteTotal">0F</b>) a été envoyée à Mr TOGLA.<br><b style="color:#ff0000">ATTENDS, NE GÉNÈRE PAS ENCORE.</b><br>Tu peux te déconnecter tranquille. Ton argent n'est pas perdu.<br>Quand Mr TOGLA validera, ça va passer au VERT.</p>
+<button type="button" class="btn-main" style="background:#ff0000" onclick="verifierValidation()">🔄 VÉRIFIER SI C'EST VALIDÉ</button>
+<p id="attenteMsg" style="font-size:13px;color:#ff0000;font-weight:800"></p>
+</div>
+<div id="valideBox" class="box hidden valide-vert" style="text-align:center">
+<h3 style="margin:0">🟢 ✅ DEMANDE DE PAIEMENT VALIDÉE !</h3>
+<p style="font-size:13px">Mr TOGLA a validé ton paiement. Tu as <b id="valideNb">0</b> cartes payées restantes.<br>Tu peux continuer à générer tes cartes.</p>
+</div>
+<div class="box" style="border:2px solid #e6a817;background:#fff8dc">
+<h3 style="margin:0;color:#0f3d2e">🎁 Mes cartes gratuites : <span id="freeCount">0 / 5</span> • Payées restantes : <span id="paidCount">0</span></h3>
+<p id="freeMsg" style="font-size:13px;margin:6px 0 0">Tu as droit à 5 cartes gratuites pour toute la vie de ton compte. Après, c'est 100F par carte en Primaire, 150F en Secondaire.</p>
+<div style="background:#eee;height:10px;border-radius:10px;overflow:hidden;margin-top:8px"><div id="freeBar" style="background:#25D366;height:10px;width:0%"></div></div>
+</div>
+<div id="payBox" class="pay-box hidden">
+<h3 id="payBoxTitle">💰 Version Payante - 100F / carte</h3>
+<div class="calc-box" id="calcBox">
+Tu es en : <b><span id="calcOrder">PRIMAIRE</span></b> - Prix : <b><span id="calcPrix">100F</span> / carte</b><br>
+Tu as <b><span id="calcTotalEleves">0</span> élève(s)</b> au total<br>
+- Gratuites restantes : <b><span id="calcGratuit">0</span></b><br>
+- Déjà payées restantes : <b><span id="calcPaidRest">0</span></b><br>
+= <b>À payer : <span id="calcAPayer">0</span> carte(s) x <span id="calcPrix2">100F</span></b><br>
+Total à payer : <b id="calcTotal" style="color:#e60000;font-size:18px">0F</b>
+</div>
+<p style="font-size:13px">Tu ne paies QUE pour ce qui dépasse les gratuites.</p>
+<label>Nombre de cartes à payer (calculé tout seul)</label>
+<input id="nbPayant" type="number" value="0" min="0" readonly style="background:#eee;font-weight:900;text-align:center">
+<p style="font-size:18px">Total à payer : <b id="totalPayant" style="color:#e60000">0F</b></p>
+<div class="momo-box">
+<p style="margin:0;font-weight:900;color:#001a8a;text-align:center">📱 PAYEZ ICI - CHOISIS TON RÉSEAU</p>
+<p style="margin:6px 0 0;font-size:13px;text-align:center">Intitulé des comptes : <b>TOGLA Igor</b></p>
+<div class="momo-line"><b>🟡 MTN MoMo</b><span class="momo-num">01 91 94 55 62</span></div>
+<div class="momo-line"><b>🔵 MOOV Money</b><span class="momo-num">01 98 86 50 06</span></div>
+<div class="momo-line"><b>🟣 CELTIIS Cash</b><span class="momo-num">01 47 82 28 47</span></div>
+<p style="font-size:12px;color:#555;margin:8px 0 0">👆 Envoie le total sur l'un de ces 3 numéros, au nom de <b>TOGLA Igor</b></p>
+</div>
+<p style="font-size:13px;text-align:left"><b>1.</b> Envoie le total sur MTN / MOOV / CELTIIS ci-dessus<br><b>2.</b> Prends capture de ta preuve de paiement<br><b>3.</b> Choisis ta preuve ici :</p>
+<input type="file" id="preuveInput" accept="image/*" onchange="voirPreuve(event)">
+<div id="apercuPreuve"></div>
+<button type="button" class="btn-main" style="background:#25D366" onclick="envoyerPreuve()">📤 ENVOYER MA PREUVE SUR WHATSAPP</button>
+<p style="font-size:12px;color:#555">Après validation par Mr TOGLA, tu pourras continuer tes cartes.</p>
+</div>
+<div class="lisez-box">
+<h3>📖 LISEZ MOI SVP</h3>
+<ul id="lisezList"></ul>
+</div>
+<div class="box">
+<h3 style="margin:0" id="schoolBoxTitle">🏫 Infos de l'école</h3>
+<label id="labelEcole">Nom de l'école</label><input id="ecole">
+<div id="primaireFields">
+<label>Circonscription</label><input id="circ">
+<label>Tél du Directeur</label><input id="tel"><label>Année scolaire</label><input id="annee">
+<label>Nom du Directeur</label><input id="directeur">
+</div>
+<div id="secondaireFields" class="hidden">
+<label>Année scolaire</label><input id="annee2">
+<label>Tél du Directeur</label><input id="tel2">
+<label>Nom du Directeur</label><input id="directeur2">
+</div>
+<label>Signature / Cachet du Directeur</label><input type="file" id="cachetInput" accept="image/*">
+<div class="nb-rouge">⚠️ NB : Veuillez importer une photo bien claire et nette de la Signature / Cachet du Directeur.</div>
+<label>🎨 Couleur de la carte (bordure + titres) :</label>
+<div class="colors" id="colorsCarte">
+<div class="color sel" data-c="#001a8a" style="background:#001a8a" onclick="setColor(this)"></div>
+<div class="color" data-c="#008751" style="background:#008751" onclick="setColor(this)"></div>
+<div class="color" data-c="#b40000" style="background:#b40000" onclick="setColor(this)"></div>
+<div class="color" data-c="#5b00a0" style="background:#5b00a0" onclick="setColor(this)"></div>
+<div class="color" data-c="#e67e00" style="background:#e67e00" onclick="setColor(this)"></div>
+<div class="color" data-c="#333333" style="background:#333333" onclick="setColor(this)"></div>
+</div><p id="colorName" style="font-weight:800;color:#001a8a">Couleur choisie : BLEU</p>
+<label>🖼️ Couleur du fond de la carte :</label>
+<div class="colors" id="colorsFond">
+<div class="color sel" data-bg="#ffffff" style="background:#ffffff" onclick="setBg(this)"></div>
+<div class="color" data-bg="#e8f0ff" style="background:#e8f0ff" onclick="setBg(this)"></div>
+<div class="color" data-bg="#e6f7ee" style="background:#e6f7ee" onclick="setBg(this)"></div>
+<div class="color" data-bg="#fff9d6" style="background:#fff9d6" onclick="setBg(this)"></div>
+<div class="color" data-bg="#ffe8ec" style="background:#ffe8ec" onclick="setBg(this)"></div>
+<div class="color" data-bg="#f0e6ff" style="background:#f0e6ff" onclick="setBg(this)"></div>
+<div class="color" data-bg="#ffedd6" style="background:#ffedd6" onclick="setBg(this)"></div>
+</div><p id="bgName" style="font-weight:800;color:#333">Fond choisi : BLANC</p>
+<div class="check-line"><label style="margin:0;font-weight:800"><input type="checkbox" id="signCheck"> ✍️ La carte sera signée par l'apprenant</label><span style="font-size:12px;color:#555">Coche cette case si tu veux faire apparaître "Signature de l'élève" sous la photo. Sinon, laisse décochée.</span></div>
+</div>
+<div class="box">
+<h3 style="margin:0">👨‍🎓 Élèves (sans limite)</h3>
+<div id="students"></div>
+<button type="button" class="btn-yellow" onclick="addStudent()">+ AJOUTER UN ÉLÈVE</button>
+<button type="button" class="btn-main" id="btnGenerer" onclick="generer()">GÉNÉRER TOUTES LES CARTES</button>
+<p id="genMsg" style="color:#008751;font-size:14px;font-weight:800;text-align:center"></p>
+</div>
+</div>
+</div>
+<div id="output">
+<div id="pages"></div>
+<div class="no-print"><button type="button" class="btn-main" style="background:#008751" onclick="window.print()">🖨️ IMPRIMER TOUT - RECTO + VERSO</button></div>
+</div>
+</div>
+<script>
+const firebaseConfig={apiKey:"AIzaSyDmcxZDRuArMwjFWdzmcRhD42YS3Xp9jDs",authDomain:"carte-scolaire-en-un-clic.firebaseapp.com",databaseURL:"https://carte-scolaire-en-un-clic-default-rtdb.firebaseio.com",projectId:"carte-scolaire-en-un-clic",storageBucket:"carte-scolaire-en-un-clic.firebasestorage.app",messagingSenderId:"327937078232",appId:"1:327937078232:web:f0257b9f36401cec8e38ad",measurementId:"G-D40D125VV4"};
+firebase.initializeApp(firebaseConfig);
+const db=firebase.database();
+let maintenanceOn=false, isCreatorSession=false, creatorUser=null, creatorExists=false;
+db.ref('creators').on('value', function(snap){ let v=snap.val(); creatorExists = !!(v && Object.keys(v).length>0); updateCreatorSignupUI(); });
+db.ref('settings/maintenance').on('value',function(snap){
+  maintenanceOn=(snap.val()===true); refreshMaintenanceUI();
+  if(currentUser && maintenanceOn){ let b=document.getElementById('maintUserBlock');let n=document.getElementById('normalDashContent'); if(b) b.classList.remove('hidden'); if(n) n.classList.add('hidden'); }
+  if(currentUser && !maintenanceOn){ let b=document.getElementById('maintUserBlock');let n=document.getElementById('normalDashContent'); if(b) b.classList.add('hidden'); if(n) n.classList.remove('hidden'); }
+});
+let theme="#001a8a",bgColor="#ffffff",cachetSrc="",count=0,currentUser=null,currentOrder="primaire", allUsersFromFirebase=[];
+const FLAG='<div class="flag-center"><div class="g"></div><div class="y"></div><div class="r"></div></div>';
+function cleanStr(v){ if(v===undefined||v===null) return ""; v=String(v).trim(); if(v==="undefined"||v==="null") return ""; return v; }
+function pickStr(obj){ for(let i=1;i<arguments.length;i++){ let k=arguments[i]; let v=obj ? obj[k] : ""; v=cleanStr(v); if(v) return v; } return ""; }
+function updateCreatorSignupUI(){ let link=document.getElementById('creatorSignupLink'); let signupView=document.getElementById('viewCreatorSignup'); if(creatorExists){ if(link) link.classList.add('hidden'); if(signupView && !isCreatorSession) signupView.classList.add('hidden'); } else { if(link) link.classList.remove('hidden'); } }
+function getPrix(){ return currentOrder=="secondaire" ? 150 : 100; }
+function getOrderLabel(){ return currentOrder=="secondaire" ? "SECONDAIRE" : "PRIMAIRE"; }
+function emailKey(email){return (email||'').toLowerCase().replace(/[^a-z0-9]/g,'_')}
+function freeKey(){return currentUser ? 'tigor_free_'+(currentUser.email||'').toLowerCase() : 'tigor_free_anonyme'}
+function paidKey(){return currentUser ? 'tigor_paid_'+(currentUser.email||'').toLowerCase()+'_'+currentOrder : 'tigor_paid_anonyme'}
+function getFreeUsed(){try{return parseInt(localStorage.getItem(freeKey())||"0")}catch(e){return 0}}
+function setFreeUsed(v){localStorage.setItem(freeKey(), String(v)); majFreeUI(); if(currentUser){ db.ref('users/'+emailKey(currentUser.email)+'/freeUsed').set(v); } }
+function getPaidRest(){try{return parseInt(localStorage.getItem(paidKey())||"0")}catch(e){return 0}}
+function setPaidRest(v){localStorage.setItem(paidKey(), String(v)); majFreeUI(); if(currentUser){ let key=emailKey(currentUser.email); db.ref('validations/'+key+'/restant').set(v); } }
+function getDeviceId(){ let id=localStorage.getItem('tigor_device_id'); if(!id){ id='dev_'+Date.now()+'_'+Math.random().toString(36).slice(2,8); localStorage.setItem('tigor_device_id', id); } return id; }
+function majFreeUI(){
+  if(!currentUser) return;
+  let used=getFreeUsed(); let paid=getPaidRest(); let prix=getPrix();
+  let c=document.getElementById('freeCount'); if(c) c.textContent=used+" / 5";
+  let pc=document.getElementById('paidCount'); if(pc) pc.textContent=paid;
+  let b=document.getElementById('freeBar'); if(b) b.style.width=Math.min(100, used/5*100)+"%";
+  let pi=document.getElementById('prixInfo'); if(pi) pi.textContent="💰 Prix : "+prix+"F / carte - Tu es en "+getOrderLabel();
+  let pbt=document.getElementById('payBoxTitle'); if(pbt) pbt.textContent="💰 Version Payante - "+prix+"F / carte ("+getOrderLabel()+")";
+  let m=document.getElementById('freeMsg'); if(m){ if(used>=5 && paid<=0) m.textContent="⛔ Tu as fini tes 5 gratuites (pour toute la vie du compte). Paie "+prix+"F par carte pour continuer en "+getOrderLabel()+"."; else if(paid>0) m.textContent="✅ Tu as "+paid+" carte(s) payée(s) restante(s) en "+getOrderLabel()+". Tu peux générer."; else m.textContent="Il te reste "+(5-used)+" carte(s) gratuite(s) sur les 5 au total. Après, c'est "+prix+"F par carte en "+getOrderLabel()+"."; }
+  let vb=document.getElementById('valideBox'); if(vb){ if(paid>0) { vb.classList.remove('hidden'); document.getElementById('valideNb').textContent=paid; } else vb.classList.add('hidden'); }
+}
+function refreshUserHeader(){
+  if(!currentUser) return;
+  let nom=cleanStr(currentUser.nom), prenom=cleanStr(currentUser.prenom), ecole=cleanStr(currentUser.ecole);
+  let un=document.getElementById('userNom'); if(un) un.textContent=nom || "Mon Compte";
+  let up=document.getElementById('userPrenom'); if(up) up.textContent=prenom;
+  let ue=document.getElementById('userEcole'); if(ue) ue.textContent=ecole ? "🏫 "+ecole : "";
+  let cn=document.getElementById('chooseNom'); if(cn) cn.textContent=nom || "Mon Compte";
+  let cp=document.getElementById('choosePrenom'); if(cp) cp.textContent=prenom;
+  let ce=document.getElementById('chooseEcole'); if(ce) ce.textContent=ecole ? "🏫 "+ecole : "";
+  let ec2=document.getElementById('ecole'); if(ec2) ec2.value=ecole;
+}
+function calculerPayant(){
+  let totalEleves=document.querySelectorAll('.student').length; let gratuitRestant=Math.max(0, 5-getFreeUsed()); let paidRest=getPaidRest(); let aPayer=Math.max(0, totalEleves - gratuitRestant - paidRest); let prix=getPrix();
+  document.getElementById('calcOrder').textContent=getOrderLabel(); document.getElementById('calcPrix').textContent=prix+"F"; document.getElementById('calcPrix2').textContent=prix+"F"; document.getElementById('calcTotalEleves').textContent=totalEleves; document.getElementById('calcGratuit').textContent=gratuitRestant; document.getElementById('calcPaidRest').textContent=paidRest; document.getElementById('calcAPayer').textContent=aPayer; document.getElementById('calcTotal').textContent=(aPayer*prix).toLocaleString('fr-FR')+'F'; document.getElementById('nbPayant').value=aPayer; document.getElementById('totalPayant').textContent=(aPayer*prix).toLocaleString('fr-FR')+'F'; return aPayer;
+}
+function voirPreuve(e){ let f=e.target.files[0]; if(!f) return; let r=new FileReader(); r.onload=function(ev){ document.getElementById('apercuPreuve').innerHTML="<img src='"+ev.target.result+"' style='width:100%;max-width:300px;border-radius:10px;margin-top:10px;border:1px solid #ccc'>"; }; r.readAsDataURL(f); }
+function restaurerSoldeDepuisFirebase(){
+  if(!currentUser) return; let key=emailKey(currentUser.email);
+  db.ref('validations/'+key).once('value').then(function(snap){ let v=snap.val(); if(!v) return; if(v.order && v.order!==currentOrder){ return; } if(v.statut=='attente'){ document.getElementById('attenteBox').classList.remove('hidden'); document.getElementById('attenteNb').textContent=v.nb; document.getElementById('attenteTotal').textContent=v.total.toLocaleString('fr-FR')+'F'; } if(v.statut=='valide'){ let restant = (v.restant!==undefined && v.restant!==null) ? v.restant : v.nb; localStorage.setItem(paidKey(), String(restant)); majFreeUI(); document.getElementById('attenteBox').classList.add('hidden'); } });
+  db.ref('users/'+key+'/freeUsed').once('value').then(function(snap){ let fu=snap.val(); if(fu!==null && fu!==undefined){ localStorage.setItem(freeKey(), String(fu)); majFreeUI(); } });
+}
+function envoyerPreuve(){
+  if(!currentUser){alert("Connecte-toi d'abord");return;} let n=calculerPayant(); if(!n || n<=0){alert("Tu n'as rien à payer.");return;} let prix=getPrix(); let total=n*prix; let key=emailKey(currentUser.email);
+  db.ref('validations/'+key).once('value').then(function(snap){ let old=snap.val(); if(old && old.statut=='attente'){ alert("Tu as déjà une demande en attente de "+old.nb+" cartes. Attends."); return; } if(old && old.statut=='valide' && old.restant>0){ alert("Tu as déjà "+old.restant+" cartes payées validées. Utilise-les d'abord."); return; }
+    db.ref('validations/'+key).set({email:currentUser.email, nom:cleanStr(currentUser.nom), prenom:cleanStr(currentUser.prenom), ecole:cleanStr(currentUser.ecole), com:cleanStr(currentUser.com), dep:cleanStr(currentUser.dep), tel:cleanStr(currentUser.tel), nb:n, total:total, prix:prix, order:currentOrder, orderLabel:getOrderLabel(), restant:n, statut:'attente', date:new Date().toLocaleString('fr-FR')}).then(function(){ document.getElementById('attenteBox').classList.remove('hidden'); document.getElementById('attenteNb').textContent=n; document.getElementById('attenteTotal').textContent=total.toLocaleString('fr-FR')+'F'; alert("✅ Demande envoyée à Mr TOGLA pour "+n+" cartes = "+total.toLocaleString('fr-FR')+"F."); }); });
+  let msg="PREUVE DE PAIEMENT TIgor-TIC%0AOrdre : "+getOrderLabel()+"%0AÉcole : "+cleanStr(currentUser.ecole)+"%0ADirecteur : "+cleanStr(currentUser.prenom)+" "+cleanStr(currentUser.nom)+"%0ANombre de cartes à payer : "+n+"%0APrix par carte : "+prix+"F%0ATotal payé : "+total.toLocaleString('fr-FR')+"F%0AIntitulé : TOGLA Igor%0AMTN : 0191945562 / MOOV : 0198865006 / CELTIIS : 0147822847%0AJe viens d'envoyer la preuve (capture en pièce jointe). Validez svp."; window.open("https://wa.me/2290191945562?text="+msg,"_blank");
+}
+function verifierValidation(){ if(!currentUser) return; restaurerSoldeDepuisFirebase(); setTimeout(function(){ let paid=getPaidRest(); if(paid>0){ alert("✅ DEMANDE DE PAIEMENT VALIDÉE ! Tu as "+paid+" cartes payées."); } else { document.getElementById('attenteMsg').textContent="⏳ Pas encore validé. C'est encore ROUGE, attends un peu."; } }, 1000); }
+function ecouterTousLesUtilisateurs(){ db.ref('users').on('value', function(snap){ let data=snap.val()||{}; allUsersFromFirebase=Object.keys(data).map(function(k){ let u=data[k]||{}; u._key=k; if(!u.email) u.email=k; return u; }); let el=document.getElementById('statUsers'); if(el) el.textContent=allUsersFromFirebase.length; updateCreatorBox(); }); }
+function ecouterValidations(){
+  db.ref('validations').on('value',function(snap){ let data=snap.val()||{}; let list=document.getElementById('creatorValidList'); let valideList=document.getElementById('creatorValidValideList'); let empty=document.getElementById('creatorValidEmpty'); if(!list) return; list.innerHTML=""; valideList.innerHTML=""; let keys=Object.keys(data); let attente=keys.filter(function(k){return data[k].statut=='attente'}); let valides=keys.filter(function(k){return data[k].statut=='valide'}); if(attente.length==0 && valides.length==0){ empty.textContent="Aucune demande pour le moment."; return; } empty.textContent="";
+    attente.forEach(function(k){ let v=data[k]; let ord=v.orderLabel||v.order||""; let pr=v.prix|| (v.order=="secondaire"?150:100); let d=document.createElement('div'); d.className='valid-item-attente'; d.innerHTML='<h4>🔴 PAIEMENT EN ATTENTE DE VALIDATION</h4><div style="margin-top:8px"><b>'+cleanStr(v.prenom)+' '+cleanStr(v.nom)+'</b> - '+cleanStr(v.ecole)+'<br><span style="font-size:12px">'+cleanStr(v.com)+', '+cleanStr(v.dep)+' • '+cleanStr(v.email)+' • Tél: '+cleanStr(v.tel)+'</span><br><b style="background:#fcd116;padding:2px 8px;border-radius:10px">'+ord+' - '+pr+'F / carte</b><br><b>'+v.nb+' cartes à payer • '+v.total.toLocaleString('fr-FR')+'F</b><br><span style="font-size:11px;color:#555">'+v.date+'</span><br><div style="display:flex;gap:8px;margin-top:8px"><button onclick="validerUser(\''+k+'\','+v.nb+')" style="flex:1;background:#16a34a;color:#fff;border:0;padding:11px;border-radius:8px;font-weight:900;cursor:pointer">✅ VALIDER</button><button onclick="refuserUser(\''+k+'\')" style="flex:1;background:#ff0000;color:#fff;border:0;padding:11px;border-radius:8px;font-weight:900;cursor:pointer">❌ REFUSER</button></div></div>'; list.appendChild(d); });
+    valides.forEach(function(k){ let v=data[k]; let ord=v.orderLabel||v.order||""; let pr=v.prix|| (v.order=="secondaire"?150:100); let d=document.createElement('div'); d.className='valid-item-valide'; d.innerHTML='<h4>🟢 ✅ DEMANDE DE PAIEMENT VALIDÉE</h4><div style="margin-top:8px"><b>'+cleanStr(v.prenom)+' '+cleanStr(v.nom)+'</b> - '+cleanStr(v.ecole)+'<br><span style="font-size:12px">'+cleanStr(v.com)+', '+cleanStr(v.dep)+' • Tél: '+cleanStr(v.tel)+'</span><br><b style="background:#fcd116;padding:2px 8px;border-radius:10px">'+ord+' - '+pr+'F / carte</b><br><b>'+v.nb+' cartes • '+v.total.toLocaleString('fr-FR')+'F • Restant : '+(v.restant||0)+' cartes</b><br><span style="font-size:11px;color:#555">'+v.date+'</span></div>'; valideList.appendChild(d); });
+  });
+}
+function validerUser(key, nb){ if(!isCreatorSession) return; if(!confirm("Valider "+nb+" cartes ? Ça va passer au VERT.")) return; db.ref('validations/'+key).update({statut:'valide', restant:nb}).then(function(){ alert("✅ DEMANDE DE PAIEMENT VALIDÉE ! C'est passé au VERT."); }); }
+function refuserUser(key){ if(!isCreatorSession) return; if(!confirm("Refuser cette demande ?")) return; db.ref('validations/'+key+'/statut').set('refuse').then(function(){ alert("❌ Refusé."); }); }
+function isMaintenance(){return maintenanceOn}
+function refreshMaintenanceUI(){
+  let on=isMaintenance(); let b=document.getElementById('maintHomeBanner'); if(b){ if(on) b.classList.remove('hidden'); else b.classList.add('hidden'); } let lm=document.getElementById('maintLoginMsg'); if(lm){ if(on) lm.classList.remove('hidden'); else lm.classList.add('hidden'); } let fa=document.getElementById('maintForAll'); if(fa){ if(on) fa.classList.remove('hidden'); else fa.classList.add('hidden'); } let fb=document.getElementById('maintForAllBureau'); if(fb){ if(on) fb.classList.remove('hidden'); else fb.classList.add('hidden'); } let cb=document.getElementById('maintChooseBanner'); if(cb){ if(on) cb.classList.remove('hidden'); else cb.classList.add('hidden'); } let st=document.getElementById('maintStatus'); let btn=document.getElementById('btnMaint'); if(st && btn){ if(on){st.textContent='État : 🔴 Plateforme EN MAINTENANCE'; btn.textContent='✅ ENLEVER LA MAINTENANCE'; btn.className='btn-maint-off';} else {st.textContent='État : 🟢 Plateforme OUVERTE'; btn.textContent='🚧 METTRE EN MAINTENANCE'; btn.className='btn-maint-on';} } let btnHome=document.getElementById('btnConnHome'); if(btnHome){btnHome.textContent=on?'🚧 CONNEXION - MAINTENANCE':'🔐 CONNEXION';}
+}
+function toggleMaintenance(){ if(!isCreatorSession){alert('Seul le créateur peut faire ça.');return;} let newVal=!isMaintenance(); db.ref('settings/maintenance').set(newVal).then(function(){ if(newVal) alert('🚧 Plateforme mise en MAINTENANCE.'); else alert('✅ Maintenance enlevée. Plateforme OUVERTE.'); }); }
+function openDrawer(){document.getElementById('drawer').classList.add('open');document.getElementById('overlay').classList.add('show'); showView('login'); updateCreatorSignupUI();}
+function closeDrawer(){document.getElementById('drawer').classList.remove('open');document.getElementById('overlay').classList.remove('show')}
+function showView(v){ if(v=='creatorSignup' && creatorExists){ alert("Compte de suivi déjà créé. Toi seul as ton compte. Connecte-toi."); showView('login'); return; } ['login','signup','forgot','creatorSignup'].forEach(function(x){let el=document.getElementById('view'+x.charAt(0).toUpperCase()+x.slice(1)); if(el) el.classList.add('hidden')}); let show=document.getElementById('view'+v.charAt(0).toUpperCase()+v.slice(1)); if(show) show.classList.remove('hidden') }
+function getUsers(){try{return JSON.parse(localStorage.getItem('users')||'[]')}catch(e){return[]}}
+function saveUsers(u){localStorage.setItem('users',JSON.stringify(u))}
+function getStats(){try{return JSON.parse(localStorage.getItem('tigor_stats')||'{"connexions":0,"cartes":0}')}catch(e){return{connexions:0,cartes:0}}}
+function saveStats(s){localStorage.setItem('tigor_stats',JSON.stringify(s))}
+function doCreatorSignup(){
+  if(creatorExists){document.getElementById('creatorSignupMsg').textContent="Compte de suivi déjà créé. Toi seul as ton compte."; showView('login'); return;}
+  let nom=cleanStr(document.getElementById('c-nom').value), prenom=cleanStr(document.getElementById('c-prenom').value), email=cleanStr(document.getElementById('c-email').value).toLowerCase(), tel=cleanStr(document.getElementById('c-tel').value), pass=document.getElementById('c-pass').value;
+  if(!nom||!prenom||!email||!tel||!pass){document.getElementById('creatorSignupMsg').textContent="Remplis toutes les cases.";return}
+  if(!email.includes("@")){document.getElementById('creatorSignupMsg').textContent="Mets un vrai E-mail avec @";return}
+  db.ref('creators').once('value').then(function(snapAll){ if(snapAll.val() && Object.keys(snapAll.val()).length>0){document.getElementById('creatorSignupMsg').textContent="Compte de suivi déjà créé."; creatorExists=true; updateCreatorSignupUI(); showView('login'); return;} let creator={nom:nom, prenom:prenom, email:email, tel:tel, pass:pass, role:'createur', date:new Date().toLocaleString('fr-FR')}; db.ref('creators/'+emailKey(email)).set(creator).then(function(){ creatorUser=creator; isCreatorSession=true; creatorExists=true; updateCreatorSignupUI(); try{localStorage.setItem('tigor_creator', JSON.stringify(creator))}catch(e){} closeDrawer(); openBureau(); alert("✅ Compte de suivi créé ! Bienvenue "+prenom+" "+nom+"."); }); });
+}
+function openBureau(){ document.getElementById('home').classList.add('hidden'); document.getElementById('dash').classList.add('hidden'); document.getElementById('choose').classList.add('hidden'); document.getElementById('bureau').classList.remove('hidden'); if(creatorUser){ document.getElementById('bureauName').textContent="👑 BUREAU CRÉATEUR - "+cleanStr(creatorUser.prenom)+" "+cleanStr(creatorUser.nom); document.getElementById('bureauEmail').textContent=cleanStr(creatorUser.email); } let st=getStats(); document.getElementById('statConnexions').textContent=st.connexions; document.getElementById('statCartes').textContent=st.cartes; updateCreatorBox(); ecouterValidations(); ecouterTousLesUtilisateurs(); refreshMaintenanceUI(); }
+function logoutCreator(){isCreatorSession=false; creatorUser=null; try{localStorage.removeItem('tigor_creator')}catch(e){} document.getElementById('bureau').classList.add('hidden'); document.getElementById('home').classList.remove('hidden'); refreshMaintenanceUI();}
+function backToHomeFromBureau(){document.getElementById('bureau').classList.add('hidden'); document.getElementById('home').classList.remove('hidden');}
+function updateCreatorBox(){
+  if(!isCreatorSession) return; refreshMaintenanceUI();
+  let users=allUsersFromFirebase.length>0 ? allUsersFromFirebase : getUsers();
+  let su=document.getElementById('statUsers'); if(su) su.textContent=users.length;
+  let q=(document.getElementById('creatorSearch')?document.getElementById('creatorSearch').value:"").toLowerCase().trim();
+  let filt=users.filter(function(u){
+    let nom=pickStr(u,'nom','Nom'), prenom=pickStr(u,'prenom','Prenom','Prenoms'), ecole=pickStr(u,'ecole','Ecole'), com=pickStr(u,'com','commune'), dep=pickStr(u,'dep','departement'), email=cleanStr(u.email||u._key||''), tel=pickStr(u,'tel','telephone');
+    u._nom=nom; u._prenom=prenom; u._ecole=ecole; u._com=com; u._dep=dep; u._email=email; u._tel=tel; u._poste=pickStr(u,'poste','Poste');
+    if(!q) return true; return ((nom+" "+prenom+" "+ecole+" "+com+" "+dep+" "+email+" "+tel).toLowerCase().includes(q));
+  });
+  let body=document.getElementById('creatorTableBody'); if(!body) return; body.innerHTML="";
+  filt.forEach(function(u,i){
+    let nom=u._nom||"(sans nom)", prenom=u._prenom||"-", email=u._email||"-", poste=u._poste||"-", ecole=u._ecole||"-", com=u._com||"-", dep=u._dep||"-", tel=u._tel||"-";
+    let tr=document.createElement('tr'); tr.innerHTML='<td>'+(i+1)+'</td><td><b>'+nom+'</b></td><td>'+prenom+'</td><td style="font-size:11px">'+email+'</td><td>'+poste+'</td><td>'+ecole+'</td><td>'+com+'</td><td>'+dep+'</td><td>'+tel+'</td>'; body.appendChild(tr);
+  });
+  document.getElementById('creatorEmpty').textContent=filt.length==0?"Aucun utilisateur pour le moment.":"";
+}
+function normaliserTel(t){return (t||'').replace(/[^0-9]/g,'').slice(-10)}
+function doSignup(){
+if(isMaintenance()){document.getElementById('signupMsg').textContent="🚧 Plateforme en maintenance.";return}
+let nom=cleanStr(document.getElementById('s-nom').value),prenom=cleanStr(document.getElementById('s-prenom').value),email=cleanStr(document.getElementById('s-email').value).toLowerCase(),tel=cleanStr(document.getElementById('s-tel').value),poste=cleanStr(document.getElementById('s-poste').value),dep=cleanStr(document.getElementById('s-dep').value),com=cleanStr(document.getElementById('s-commune').value),ecole=cleanStr(document.getElementById('s-ecole').value),pass=document.getElementById('s-pass').value;
+if(!nom||!prenom||!email||!tel||!poste||!dep||!com||!ecole||!pass){document.getElementById('signupMsg').textContent="Remplis toutes les cases, y compris le numéro WhatsApp !";return}
+if(!email.includes("@")){document.getElementById('signupMsg').textContent="Mets un vrai E-mail avec @";return}
+let telNorm=normaliserTel(tel); if(telNorm.length<10){document.getElementById('signupMsg').textContent="Mets un vrai numéro WhatsApp à 10 chiffres.";return}
+let users=getUsers(); if(users.find(function(u){return (u.email||"").toLowerCase()==email})){document.getElementById('signupMsg').textContent="Cet E-mail a déjà un compte. Connecte-toi.";return}
+let deviceId=getDeviceId(); let user={nom:nom,prenom:prenom,email:email,tel:tel,poste:poste,dep:dep,com:com,ecole:ecole,pass:pass,device:deviceId,freeUsed:0,date:new Date().toLocaleString('fr-FR')};
+db.ref('users/'+emailKey(email)).once('value').then(function(snap){ if(snap.val()){document.getElementById('signupMsg').textContent="Cet E-mail a déjà un compte. Connecte-toi.";return;} db.ref('users/'+emailKey(email)).set(user).then(function(){ users.push(user);saveUsers(users); currentUser=user; let st=getStats();st.connexions++;saveStats(st); showChoose(); }); });
+}
+function doLogin(){
+let id=cleanStr(document.getElementById('loginId').value).toLowerCase(),pass=document.getElementById('loginPass').value;
+if(!id||!pass){document.getElementById('loginMsg').textContent="Mets ton E-mail et ton mot de passe.";return}
+document.getElementById('loginMsg').textContent="Vérification...";
+db.ref('creators/'+emailKey(id)).once('value').then(function(snapC){ let c=snapC.val(); if(c){ if(c.pass!==pass){document.getElementById('loginMsg').textContent="Mot de passe incorrect.";return} creatorUser={nom:cleanStr(c.nom), prenom:cleanStr(c.prenom), email:cleanStr(c.email)||id, tel:cleanStr(c.tel), pass:c.pass}; isCreatorSession=true; try{localStorage.setItem('tigor_creator', JSON.stringify(creatorUser))}catch(e){} closeDrawer(); openBureau(); return; }
+  db.ref('users/'+emailKey(id)).once('value').then(function(snap){ let u=snap.val(); let localU=getUsers().find(function(x){return (x.email||"").toLowerCase()==id}); if(!u && !localU){document.getElementById('loginMsg').textContent="Ce compte n'existe pas encore. Crée un compte.";return} let merged={}; if(localU) Object.assign(merged, localU); if(u) Object.assign(merged, u); if(merged.pass!==pass){document.getElementById('loginMsg').textContent="Mot de passe incorrect.";return} if(isMaintenance()){document.getElementById('loginMsg').textContent="🚧 Plateforme en maintenance.";return}
+    currentUser={nom:pickStr(merged,'nom','Nom'), prenom:pickStr(merged,'prenom','Prenom','Prenoms'), email:cleanStr(merged.email)||id, tel:pickStr(merged,'tel','telephone'), poste:pickStr(merged,'poste','Poste'), dep:pickStr(merged,'dep','departement'), com:pickStr(merged,'com','commune'), ecole:pickStr(merged,'ecole','Ecole'), pass:merged.pass};
+    if(currentUser.nom||currentUser.prenom||currentUser.ecole){ db.ref('users/'+emailKey(id)).update({nom:currentUser.nom, prenom:currentUser.prenom, ecole:currentUser.ecole, com:currentUser.com, dep:currentUser.dep, poste:currentUser.poste, tel:currentUser.tel, email:currentUser.email}); }
+    let users=getUsers(); if(!users.find(function(x){return (x.email||"").toLowerCase()==id})){ users.push(currentUser); saveUsers(users); } else { let lu=users.find(function(x){return (x.email||"").toLowerCase()==id}); if(lu){ Object.assign(lu, currentUser); saveUsers(users); } }
+    let st=getStats();st.connexions++;saveStats(st);showChoose(); restaurerSoldeDepuisFirebase(); }); });
+}
+function doForgot(){
+let email=cleanStr(document.getElementById('f-nom').value).toLowerCase(),np=document.getElementById('f-pass').value;
+if(!email||!np){document.getElementById('forgotMsg').textContent="Mets ton E-mail et ton nouveau mot de passe.";return}
+db.ref('creators/'+emailKey(email)).once('value').then(function(snapC){ if(snapC.val()){ db.ref('creators/'+emailKey(email)+'/pass').set(np).then(function(){ document.getElementById('forgotMsg').textContent="Mot de passe de suivi changé ! Connecte-toi."; showView('login'); }); return; }
+  db.ref('users/'+emailKey(email)).once('value').then(function(snap){ let u=snap.val(); if(!u){document.getElementById('forgotMsg').textContent="Compte non trouvé. Crée d'abord ton compte.";return} db.ref('users/'+emailKey(email)+'/pass').set(np).then(function(){ let users=getUsers();let lu=users.find(function(x){return (x.email||"").toLowerCase()==email}); if(lu){lu.pass=np;saveUsers(users);} document.getElementById('forgotMsg').textContent="Mot de passe changé ! Connecte-toi.";showView('login'); }); }); });
+}
+function showChoose(){ closeDrawer();document.getElementById('home').classList.add('hidden');document.getElementById('dash').classList.add('hidden');document.getElementById('bureau').classList.add('hidden');document.getElementById('choose').classList.remove('hidden'); refreshUserHeader(); document.getElementById('btnDash').classList.remove('hidden'); refreshMaintenanceUI(); }
+function chooseOrder(order){
+currentOrder=order; document.getElementById('choose').classList.add('hidden'); document.getElementById('dash').classList.remove('hidden'); refreshUserHeader(); let ec=document.getElementById('ecole'); if(ec) ec.value=cleanStr(currentUser.ecole); document.getElementById('students').innerHTML="";count=0; let isSec=(order=="secondaire"); document.getElementById('dashTitle').textContent=isSec?"🎓 Création de carte scolaire - SECONDAIRE":"🎓 Création de carte scolaire en un clic."; document.getElementById('schoolBoxTitle').textContent=isSec?"🏫 Infos du CEG":"🏫 Infos de l'école"; document.getElementById('labelEcole').textContent=isSec?"Nom du CEG":"Nom de l'école"; document.getElementById('primaireFields').classList.toggle('hidden',isSec); document.getElementById('secondaireFields').classList.toggle('hidden',!isSec); if(isSec){document.getElementById('annee2').value=document.getElementById('annee').value;document.getElementById('tel2').value=document.getElementById('tel').value;document.getElementById('directeur2').value=document.getElementById('directeur').value;} let maintBlock=document.getElementById('maintUserBlock');let normal=document.getElementById('normalDashContent'); if(isMaintenance()){maintBlock.classList.remove('hidden');normal.classList.add('hidden');} else {maintBlock.classList.add('hidden');normal.classList.remove('hidden');} refreshMaintenanceUI(); document.getElementById('lisezList').innerHTML=isSec?'<li><b>Secondaire : 150F / carte après les 5 gratuites.</b> Nom, Prénoms, Né(e) le, Lieu, Classe, N° Matricule / N° de Table.</li><li><b>Pour les TLE :</b> on met N° de Table. Pour les autres classes : N° Matricule.</li><li><b>Vérifiez bien</b> avant de générer.</li><li><b>Utilisez une photo claire</b> de face, bien cadrée.</li><li><b>Remplissez les infos du CEG</b> : Nom du CEG, Année, Tél du Directeur, Nom du Directeur.</li><li><b>1ère feuille = 6 cartes, les autres = 8 cartes.</b></li>':'<li><b>Primaire : 100F / carte après les 5 gratuites.</b> Veuillez renseigner les informations correctes des apprenants : Nom, Prénoms, date et lieu de naissance, Sexe, Classe et N° de Table.</li><li><b>Vérifiez bien</b> avant de générer.</li><li><b>Utilisez une photo claire</b> de l\'apprenant, de face, bien cadrée.</li><li><b>Remplissez les infos de l\'école</b> : Nom de l\'école, Circonscription, Tél du Directeur, Année scolaire et Nom du Directeur.</li><li><b>Choisissez la couleur</b> de ta carte et la couleur du fond avant de cliquer sur GÉNÉRER.</li><li><b>Plus de limite :</b> 1ère feuille = 6 cartes, les autres feuilles = 8 cartes.</li><li><b>Vérifiez l\'aperçu</b> avant d\'imprimer, puis imprimez en couleur.</li>'; addStudent();majFreeUI();calculerPayant(); restaurerSoldeDepuisFirebase();
+}
+function backToChoose(){document.getElementById('dash').classList.add('hidden');document.getElementById('output').style.display='none';showChoose()}
+function goDash(){if(currentUser){showChoose()}else{openDrawer()}}
+function logout(){currentUser=null;document.getElementById('dash').classList.add('hidden');document.getElementById('choose').classList.add('hidden');document.getElementById('home').classList.remove('hidden');refreshMaintenanceUI();}
+function setColor(el){document.querySelectorAll('#colorsCarte .color').forEach(function(c){c.classList.remove('sel')});el.classList.add('sel');theme=el.dataset.c;let n={"#001a8a":"BLEU","#008751":"VERT","#b40000":"ROUGE","#5b00a0":"VIOLET","#e67e00":"ORANGE","#333333":"NOIR"};let p=document.getElementById('colorName');p.textContent="Couleur choisie : "+(n[theme]||theme);p.style.color=theme}
+function setBg(el){document.querySelectorAll('#colorsFond .color').forEach(function(c){c.classList.remove('sel')});el.classList.add('sel');bgColor=el.dataset.bg;let n={"#ffffff":"BLANC","#e8f0ff":"BLEU CLAIR","#e6f7ee":"VERT CLAIR","#fff9d6":"JAUNE CLAIR","#ffe8ec":"ROSE CLAIR","#f0e6ff":"VIOLET CLAIR","#ffedd6":"ORANGE CLAIR"};let p=document.getElementById('bgName');p.textContent="Fond choisi : "+(n[bgColor]||bgColor)}
+function readFile(f){return new Promise(function(res){if(!f){res("");return}let r=new FileReader();r.onload=function(e){res(e.target.result)};r.onerror=function(){res("")};r.readAsDataURL(f)})}
+function safeVal(el){return el?el.value:""}
+document.getElementById('cachetInput').addEventListener('change',async function(e){cachetSrc=await readFile(e.target.files[0])});
+function getClassesForCycle(cycle){ if(currentOrder=="primaire") return ["CM2","CM1","CE2","CE1","CP","CI"]; if(cycle=="1er Cycle") return ["6ème","5ème","4ème","3ème"]; if(cycle=="2ème Cycle") return ["2nde A","2nde AB","2nde C","2nde D","1ère A","1ère AB","1ère C","1ère D","TLE A","TLE AB","TLE C","TLE D"]; return []; }
+function updateClasseOptions(card){ let cycleEl=card.querySelector('.s-cycle'); let classeEl=card.querySelector('.s-classe'); if(!cycleEl||!classeEl) return; let list=getClassesForCycle(cycleEl.value); classeEl.innerHTML='<option value=""></option>'+list.map(function(c){return '<option>'+c+'</option>'}).join(''); updateMatriculeLabel(card); }
+function updateMatriculeLabel(card){ let classe=card.querySelector('.s-classe').value; let lbl=card.querySelector('.label-matricule'); if(!lbl) return; if(currentOrder=="secondaire" && classe.indexOf("TLE")==0) lbl.textContent="N° de Table"; else if(currentOrder=="secondaire") lbl.textContent="N° Matricule"; else lbl.textContent="N° de Table"; }
+function addStudent(){
+count++; let d=document.createElement('div');d.className='student';d.dataset.photo="";
+if(currentOrder=="primaire"){ d.innerHTML='<h3>Élève '+count+'</h3><label>Nom</label><input class="s-nom"><label>Prénoms</label><input class="s-prenom"><div class="row"><div><label>Né(e) le</label><input class="s-nais"></div><div><label>à</label><input class="s-lieu"></div></div><div class="row"><div><label>Sexe</label><select class="s-sexe"><option value=""></option><option>Féminin</option><option>Masculin</option></select></div><div><label>Classe</label><select class="s-classe"><option value=""></option><option>CM2</option><option>CM1</option><option>CE2</option><option>CE1</option><option>CP</option><option>CI</option></select></div></div><label class="label-matricule">N° de Table</label><input class="s-table"><label>Photo</label><input type="file" class="s-photo" accept="image/*"><img class="mini">'; }
+else { d.innerHTML='<h3>Élève '+count+'</h3><label>Nom</label><input class="s-nom"><label>Prénoms</label><input class="s-prenom"><div class="row"><div><label>Né(e) le</label><input class="s-nais"></div><div><label>à</label><input class="s-lieu"></div></div><div class="row"><div><label>Cycle</label><select class="s-cycle"><option value=""></option><option>1er Cycle</option><option>2ème Cycle</option></select></div><div><label>Classe</label><select class="s-classe"><option value=""></option></select></div></div><label class="label-matricule">N° Matricule</label><input class="s-table"><label>Photo</label><input type="file" class="s-photo" accept="image/*"><img class="mini">'; let cyc=d.querySelector('.s-cycle');cyc.addEventListener('change',function(){updateClasseOptions(d)}); let cls=d.querySelector('.s-classe');cls.addEventListener('change',function(){updateMatriculeLabel(d)}); }
+document.getElementById('students').appendChild(d); let inp=d.querySelector('.s-photo'); inp.addEventListener('change',async function(e){let s=await readFile(e.target.files[0]);if(s){d.dataset.photo=s;let m=d.querySelector('.mini');m.src=s;m.style.display='block'}});
+}
+addStudent();
+async function generer(){
+try{
+if(isMaintenance()){alert('🚧 Plateforme en maintenance');return}
+let list=document.querySelectorAll('.student'); if(list.length==0){document.getElementById('genMsg').textContent="Ajoute au moins 1 élève.";document.getElementById('genMsg').style.color="red";return}
+let used=getFreeUsed(); let paid=getPaidRest(); let totalDispo=(5-used)+paid;
+if(totalDispo<=0){ calculerPayant(); document.getElementById('genMsg').textContent="⛔ Tu as fini tes 5 gratuites. Paie pour continuer."; document.getElementById('genMsg').style.color="red"; document.getElementById('payBox').classList.remove('hidden'); document.getElementById('payBox').scrollIntoView({behavior:'smooth'}); return; }
+if(list.length>totalDispo){ calculerPayant(); alert("Tu as "+list.length+" élèves. Gratuites restantes : "+(5-used)+". Déjà payées : "+paid+". Donc à payer : "+Math.max(0,list.length-(5-used)-paid)+" cartes x "+getPrix()+"F."); document.getElementById('payBox').classList.remove('hidden'); return; }
+document.getElementById('genMsg').textContent="Génération en cours...";document.getElementById('genMsg').style.color="#333";
+let isSec=(currentOrder=="secondaire"); let ecole=cleanStr(safeVal(document.getElementById('ecole'))); let circ=cleanStr(safeVal(document.getElementById('circ'))),tel=isSec?cleanStr(safeVal(document.getElementById('tel2'))):cleanStr(safeVal(document.getElementById('tel'))),annee=isSec?cleanStr(safeVal(document.getElementById('annee2'))):cleanStr(safeVal(document.getElementById('annee'))),dir=isSec?cleanStr(safeVal(document.getElementById('directeur2'))):cleanStr(safeVal(document.getElementById('directeur'))); let signEl=document.getElementById('signCheck');let showSign=signEl?signEl.checked:false;let signHtml=showSign?'<div class="sign-label">Signature de l\'élève</div>':''; let eleves=[];
+for(let st of list){ let nom=cleanStr(safeVal(st.querySelector('.s-nom'))),prenom=cleanStr(safeVal(st.querySelector('.s-prenom'))),nais=cleanStr(safeVal(st.querySelector('.s-nais'))),lieu=cleanStr(safeVal(st.querySelector('.s-lieu'))),sexe=st.querySelector('.s-sexe')?cleanStr(safeVal(st.querySelector('.s-sexe'))):"",classe=cleanStr(safeVal(st.querySelector('.s-classe'))),table=cleanStr(safeVal(st.querySelector('.s-table'))); let photo=st.dataset.photo||""; if(!photo){let pi=st.querySelector('.s-photo');if(pi&&pi.files&&pi.files[0]){photo=await readFile(pi.files[0]);st.dataset.photo=photo}} eleves.push({nom:nom,prenom:prenom,nais:nais,lieu:lieu,sexe:sexe,classe:classe,table:table,photo:photo}); }
+let groupes=[];let index=0;let premier=true; while(index<eleves.length){let taille=premier?6:8;groupes.push(eleves.slice(index,index+taille));index+=taille;premier=false} let html="";
+groupes.forEach(function(groupe,gi){ let cls=(gi==0)?'page-6':'page-8';let recto="",verso=""; groupe.forEach(function(e){ if(!isSec){ recto+='<div class="school-card" style="--c:'+theme+';--bg:'+bgColor+'"><div class="top"><div><b>MINISTÈRE DES ENSEIGNEMENTS<br>MATERNEL ET PRIMAIRE</b><br>RÉPUBLIQUE DU BÉNIN<br>***</div><div>🇧🇯<br>FRATERNITÉ - JUSTICE - TRAVAIL</div><div><b>'+ecole+'</b><br>DEV: TRAVAIL-DISCIPLINE-SUCCÈS<br>Tél: '+tel+'</div></div><div class="rp">CIRCONSCRIPTION SCOLAIRE DE '+circ+'</div><div class="title"><h2>CARTE D\'IDENTITÉ SCOLAIRE</h2><h3>'+annee+'</h3></div><div class="info"><span class="lbl">NOM :</span> <b>'+e.nom+'</b><br><span class="lbl">Prénoms :</span> <b>'+e.prenom+'</b><br><span class="lbl">Né(e) le :</span> <b>'+e.nais+'</b> <span class="lbl">à</span> <b>'+e.lieu+'</b><br><span class="lbl">Sexe :</span> <b>'+e.sexe+'</b><br><span class="lbl">Classe :</span> <b>'+e.classe+'</b><br><span class="lbl">N° DE TABLE :</span> <b>'+e.table+'</b></div><div class="photo-box"><img src="'+e.photo+'"></div>'+signHtml+FLAG+'</div>'; verso+='<div class="school-card verso" style="--c:'+theme+';--bg:'+bgColor+'"><h2>'+ecole+'</h2><h3>CARTE D\'IDENTITÉ SCOLAIRE '+annee+'</h3><div class="directeur"><span class="lbl2">Le Directeur,</span><br><b>'+dir+'</b><div class="cachet-under"><img src="'+cachetSrc+'"></div></div><div class="qr-box"><img src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data='+encodeURIComponent(e.nom+'-'+e.prenom)+'"></div>'+FLAG+'</div>'; } else { let isTLE=e.classe.indexOf("TLE")==0; let labelMat=isTLE?"N° DE TABLE":"N° MATRICULE"; recto+='<div class="school-card" style="--c:'+theme+';--bg:'+bgColor+'"><div class="top"><div><b>MINISTÈRE DES ENSEIGNEMENTS<br>SECONDAIRE, TECHNIQUE ET DE LA<br>FORMATION PROFESSIONNELLE</b><br>RÉPUBLIQUE DU BÉNIN<br>***</div><div>🇧🇯<br>FRATERNITÉ - JUSTICE - TRAVAIL</div><div><b>'+ecole+'</b><br>DEV: TRAVAIL-DISCIPLINE-SUCCÈS<br>Tél: '+tel+'</div></div><div class="rp">COLLÈGE D\'ENSEIGNEMENT GÉNÉRAL - '+ecole+'</div><div class="title"><h2>CARTE D\'IDENTITÉ SCOLAIRE</h2><h3>'+annee+'</h3></div><div class="info"><span class="lbl">NOM :</span> <b>'+e.nom+'</b><br><span class="lbl">Prénoms :</span> <b>'+e.prenom+'</b><br><span class="lbl">Né(e) le :</span> <b>'+e.nais+'</b> <span class="lbl">à</span> <b>'+e.lieu+'</b><br><span class="lbl">Classe :</span> <b>'+e.classe+'</b><br><span class="lbl">'+labelMat+' :</span> <b>'+e.table+'</b></div><div class="photo-box"><img src="'+e.photo+'"></div>'+signHtml+FLAG+'</div>'; verso+='<div class="school-card verso" style="--c:'+theme+';--bg:'+bgColor+'"><h2>'+ecole+'</h2><h3>CARTE D\'IDENTITÉ SCOLAIRE '+annee+'</h3><div class="directeur"><span class="lbl2">Le Directeur,</span><br><b>'+dir+'</b><div class="cachet-under"><img src="'+cachetSrc+'"></div></div><div class="qr-box"><img src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data='+encodeURIComponent(e.nom+'-'+e.prenom)+'"></div>'+FLAG+'</div>'; } }); html+='<div class="page '+cls+'">'+recto+'</div><div class="page '+cls+'">'+verso+'</div>'; });
+document.getElementById('pages').innerHTML=html; document.getElementById('output').style.display='block'; document.getElementById('output').scrollIntoView({behavior:'smooth'}); let dejaPaye=0; let aUtiliser=Math.min(eleves.length, paid); if(aUtiliser>0){ setPaidRest(paid-aUtiliser); dejaPaye=aUtiliser; } let restantApresPaye=eleves.length-dejaPaye; let aUtiliserGratuit=Math.min(restantApresPaye, Math.max(0,5-used)); if(aUtiliserGratuit>0){ setFreeUsed(used+aUtiliserGratuit); } let st=getStats(); st.cartes+=eleves.length; saveStats(st); document.getElementById('genMsg').textContent="✅ "+eleves.length+" cartes générées ! Page 1 = Recto, Page 2 = Verso. Clique sur IMPRIMER."; document.getElementById('genMsg').style.color="#008751";
+}catch(err){ alert("Erreur : "+err.message); }
+}
+</script>
+</body>
+</html>
