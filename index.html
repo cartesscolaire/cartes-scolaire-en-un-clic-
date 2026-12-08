@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="fr">
-<head>
+<head> 
+  <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#008751">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Cartes Scolaires Bénin - En Un Clic</title>
@@ -488,6 +490,11 @@ let groupes=[];let index=0;let premier=true; while(index<eleves.length){let tail
 groupes.forEach(function(groupe,gi){ let cls=(gi==0)?'page-6':'page-8';let recto="",verso=""; groupe.forEach(function(e){ if(!isSec){ recto+='<div class="school-card" style="--c:'+theme+';--bg:'+bgColor+'"><div class="top"><div><b>MINISTÈRE DES ENSEIGNEMENTS<br>MATERNEL ET PRIMAIRE</b><br>RÉPUBLIQUE DU BÉNIN<br>***</div><div>🇧🇯<br>FRATERNITÉ - JUSTICE - TRAVAIL</div><div><b>'+ecole+'</b><br>DEV: TRAVAIL-DISCIPLINE-SUCCÈS<br>Tél: '+tel+'</div></div><div class="rp">CIRCONSCRIPTION SCOLAIRE DE '+circ+'</div><div class="title"><h2>CARTE D\'IDENTITÉ SCOLAIRE</h2><h3>'+annee+'</h3></div><div class="info"><span class="lbl">NOM :</span> <b>'+e.nom+'</b><br><span class="lbl">Prénoms :</span> <b>'+e.prenom+'</b><br><span class="lbl">Né(e) le :</span> <b>'+e.nais+'</b> <span class="lbl">à</span> <b>'+e.lieu+'</b><br><span class="lbl">Sexe :</span> <b>'+e.sexe+'</b><br><span class="lbl">Classe :</span> <b>'+e.classe+'</b><br><span class="lbl">N° DE TABLE :</span> <b>'+e.table+'</b></div><div class="photo-box"><img src="'+e.photo+'"></div>'+signHtml+FLAG+'</div>'; verso+='<div class="school-card verso" style="--c:'+theme+';--bg:'+bgColor+'"><h2>'+ecole+'</h2><h3>CARTE D\'IDENTITÉ SCOLAIRE '+annee+'</h3><div class="directeur"><span class="lbl2">Le Directeur,</span><br><b>'+dir+'</b><div class="cachet-under"><img src="'+cachetSrc+'"></div></div><div class="qr-box"><img src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data='+encodeURIComponent(e.nom+'-'+e.prenom)+'"></div>'+FLAG+'</div>'; } else { let isTLE=e.classe.indexOf("TLE")==0; let labelMat=isTLE?"N° DE TABLE":"N° MATRICULE"; recto+='<div class="school-card" style="--c:'+theme+';--bg:'+bgColor+'"><div class="top"><div><b>MINISTÈRE DES ENSEIGNEMENTS<br>SECONDAIRE, TECHNIQUE ET DE LA<br>FORMATION PROFESSIONNELLE</b><br>RÉPUBLIQUE DU BÉNIN<br>***</div><div>🇧🇯<br>FRATERNITÉ - JUSTICE - TRAVAIL</div><div><b>'+ecole+'</b><br>DEV: TRAVAIL-DISCIPLINE-SUCCÈS<br>Tél: '+tel+'</div></div><div class="rp">COLLÈGE D\'ENSEIGNEMENT GÉNÉRAL - '+ecole+'</div><div class="title"><h2>CARTE D\'IDENTITÉ SCOLAIRE</h2><h3>'+annee+'</h3></div><div class="info"><span class="lbl">NOM :</span> <b>'+e.nom+'</b><br><span class="lbl">Prénoms :</span> <b>'+e.prenom+'</b><br><span class="lbl">Né(e) le :</span> <b>'+e.nais+'</b> <span class="lbl">à</span> <b>'+e.lieu+'</b><br><span class="lbl">Classe :</span> <b>'+e.classe+'</b><br><span class="lbl">'+labelMat+' :</span> <b>'+e.table+'</b></div><div class="photo-box"><img src="'+e.photo+'"></div>'+signHtml+FLAG+'</div>'; verso+='<div class="school-card verso" style="--c:'+theme+';--bg:'+bgColor+'"><h2>'+ecole+'</h2><h3>CARTE D\'IDENTITÉ SCOLAIRE '+annee+'</h3><div class="directeur"><span class="lbl2">Le Directeur,</span><br><b>'+dir+'</b><div class="cachet-under"><img src="'+cachetSrc+'"></div></div><div class="qr-box"><img src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data='+encodeURIComponent(e.nom+'-'+e.prenom)+'"></div>'+FLAG+'</div>'; } }); html+='<div class="page '+cls+'">'+recto+'</div><div class="page '+cls+'">'+verso+'</div>'; });
 document.getElementById('pages').innerHTML=html; document.getElementById('output').style.display='block'; document.getElementById('output').scrollIntoView({behavior:'smooth'}); let st=getStats(); st.cartes+=eleves.length; saveStats(st); document.getElementById('genMsg').textContent="✅ "+eleves.length+" cartes générées ! Page 1 = Recto, Page 2 = Verso. Clique sur IMPRIMER."; document.getElementById('genMsg').style.color="#008751";
 }catch(err){ alert("Erreur : "+err.message); }
+}
+</script> 
+  <script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js');
 }
 </script>
 </body>
