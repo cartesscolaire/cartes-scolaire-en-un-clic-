@@ -38,6 +38,11 @@ body{margin:0;background:#eef2f0}
 .maint-banner{background:#ff0000;color:#fff;font-weight:900;text-align:center;padding:12px 10px;font-size:15px;border:3px solid #fff;border-radius:10px;max-width:480px;margin:14px auto 0;animation:blink 1s infinite}
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.6}}
 .maint-all{background:#ff0000;color:#fff;font-weight:900;text-align:center;padding:12px;border-radius:12px;max-width:560px;margin:12px auto;font-size:14px}
+.loader-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;flex-direction:column;z-index:200}
+.loader-overlay.show{display:flex}
+.spinner{width:60px;height:60px;border-radius:50%;border:6px solid #fff;border-top:6px solid #fcd116;animation:spinRound 0.8s linear infinite}
+@keyframes spinRound{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+.loader-text{color:#fff;font-weight:800;margin-top:12px;font-size:14px}
 .drawer{position:fixed;top:0;left:-100%;width:92%;max-width:380px;height:100%;background:#fff;transition:.3s;z-index:99;padding:18px;overflow:auto;box-shadow:0 0 20px #0005}
 .drawer.open{left:0}
 .overlay{position:fixed;inset:0;background:#0008;display:none;z-index:90}
@@ -81,7 +86,7 @@ input[type=checkbox]{width:18px;height:18px;display:inline-block;vertical-align:
 .school-card{width:100%;aspect-ratio:1.58/1;background:var(--bg,#ffffff);position:relative;overflow:hidden;padding:6px 8px 22px;border:3px solid var(--c,#001a8a)}
 .top{display:flex;justify-content:space-between;text-align:center;font-size:7.5px;line-height:1.25;margin-top:2px}
 .top b{font-size:8px}
-.logo-ministere{width:115px;height:auto;object-fit:contain;background:#fff;display:block;margin:0 auto}
+.logo-ministere{width:58px;height:auto;object-fit:contain;background:#fff;display:block;margin:0 auto 2px}
 .rp{text-align:center;font-size:7.5px;font-weight:700;border-top:1px solid #000;border-bottom:1px solid #000;padding:2px;margin:3px 0;background:var(--c,#001a8a);color:#fff}
 .title{text-align:center}
 .title h2{font-size:12px;margin:2px 0;color:var(--c,#001a8a)}
@@ -139,6 +144,7 @@ body *{visibility:hidden}
 </style>
 </head>
 <body>
+<div id="loader" class="loader-overlay"><div class="spinner"></div><div id="loaderText" class="loader-text">Connexion en cours...</div></div>
 <div id="home" class="home">
 <div class="flag-thin"><div class="g"></div><div class="y"></div><div class="r"></div></div>
 <div class="home-inner">
@@ -336,6 +342,9 @@ firebase.initializeApp(firebaseConfig);
 const db=firebase.database();
 const auth=firebase.auth();
 let maintenanceOn=false, isCreatorSession=false, creatorUser=null, creatorExists=false;
+let loaderTimer=null;
+function showLoader(txt){document.getElementById('loaderText').textContent=txt||'Connexion en cours...';document.getElementById('loader').classList.add('show'); if(loaderTimer) clearTimeout(loaderTimer); loaderTimer=setTimeout(function(){hideLoader()},10000)}
+function hideLoader(){document.getElementById('loader').classList.remove('show'); if(loaderTimer){clearTimeout(loaderTimer);loaderTimer=null}}
 db.ref('creators').on('value', function(snap){ let v=snap.val(); creatorExists = !!(v && Object.keys(v).length>0); updateCreatorSignupUI(); });
 db.ref('settings/maintenance').on('value',function(snap){
   maintenanceOn=(snap.val()===true); refreshMaintenanceUI();
@@ -367,7 +376,7 @@ function refreshMaintenanceUI(){
   let on=isMaintenance(); let b=document.getElementById('maintHomeBanner'); if(b){ if(on) b.classList.remove('hidden'); else b.classList.add('hidden'); } let lm=document.getElementById('maintLoginMsg'); if(lm){ if(on) lm.classList.remove('hidden'); else lm.classList.add('hidden'); } let fa=document.getElementById('maintForAll'); if(fa){ if(on) fa.classList.remove('hidden'); else fa.classList.add('hidden'); } let fb=document.getElementById('maintForAllBureau'); if(fb){ if(on) fb.classList.remove('hidden'); else fb.classList.add('hidden'); } let cb=document.getElementById('maintChooseBanner'); if(cb){ if(on) cb.classList.remove('hidden'); else cb.classList.add('hidden'); } let st=document.getElementById('maintStatus'); let btn=document.getElementById('btnMaint'); if(st && btn){ if(on){st.textContent='État : 🔴 Plateforme EN MAINTENANCE'; btn.textContent='✅ ENLEVER LA MAINTENANCE'; btn.className='btn-maint-off';} else {st.textContent='État : 🟢 Plateforme OUVERTE'; btn.textContent='🚧 METTRE EN MAINTENANCE'; btn.className='btn-maint-on';} } let btnHome=document.getElementById('btnConnHome'); if(btnHome){btnHome.textContent=on?'🚧 CONNEXION - MAINTENANCE':'🔐 CONNEXION';}
 }
 function toggleMaintenance(){ if(!isCreatorSession){alert('Seul le créateur peut faire ça.');return;} let newVal=!isMaintenance(); db.ref('settings/maintenance').set(newVal).then(function(){ if(newVal) alert('🚧 Plateforme mise en MAINTENANCE.'); else alert('✅ Maintenance enlevée. Plateforme OUVERTE.'); }); }
-function openDrawer(){document.getElementById('drawer').classList.add('open');document.getElementById('overlay').classList.add('show'); showView('login'); updateCreatorSignupUI();}
+function openDrawer(){showLoader('Ouverture...'); setTimeout(function(){hideLoader();document.getElementById('drawer').classList.add('open');document.getElementById('overlay').classList.add('show'); showView('login'); updateCreatorSignupUI();},500)}
 function closeDrawer(){document.getElementById('drawer').classList.remove('open');document.getElementById('overlay').classList.remove('show')}
 function showView(v){ if(v=='creatorSignup' && creatorExists){ alert("Compte de suivi déjà créé. Toi seul as ton compte. Connecte-toi."); showView('login'); return; } ['login','signup','forgot','creatorSignup'].forEach(function(x){let el=document.getElementById('view'+x.charAt(0).toUpperCase()+x.slice(1)); if(el) el.classList.add('hidden')}); let show=document.getElementById('view'+v.charAt(0).toUpperCase()+v.slice(1)); if(show) show.classList.remove('hidden') }
 function getUsers(){try{return JSON.parse(localStorage.getItem('users')||'[]')}catch(e){return[]}}
@@ -433,6 +442,7 @@ async function doSignup(){
 async function doLogin(){
   let id=cleanStr(document.getElementById('loginId').value).toLowerCase(),pass=document.getElementById('loginPass').value;
   if(!id||!pass){document.getElementById('loginMsg').textContent="Mets ton E-mail et ton mot de passe.";return}
+  showLoader('Connexion en cours...');
   document.getElementById('loginMsg').textContent="Vérification...";
   try{
     let cred = await auth.signInWithEmailAndPassword(id, pass);
@@ -440,15 +450,15 @@ async function doLogin(){
     let snapC = await db.ref('creators/'+uid).once('value');
     if(snapC.val()){
       creatorUser=snapC.val(); isCreatorSession=true;
-      closeDrawer(); openBureau(); return;
+      hideLoader(); closeDrawer(); openBureau(); return;
     }
     let snapU = await db.ref('users/'+uid).once('value');
     let u = snapU.val();
-    if(!u){document.getElementById('loginMsg').textContent="Ce compte n'existe pas encore. Crée un compte.";return}
-    if(isMaintenance()){document.getElementById('loginMsg').textContent="🚧 Plateforme en maintenance."; await auth.signOut(); return;}
+    if(!u){hideLoader();document.getElementById('loginMsg').textContent="Ce compte n'existe pas encore. Crée un compte.";return}
+    if(isMaintenance()){hideLoader();document.getElementById('loginMsg').textContent="🚧 Plateforme en maintenance."; await auth.signOut(); return;}
     currentUser=u; currentUser.uid=uid;
-    let st=getStats();st.connexions++;saveStats(st);showChoose();
-  }catch(e){ document.getElementById('loginMsg').textContent="E-mail ou mot de passe incorrect."; }
+    let st=getStats();st.connexions++;saveStats(st);hideLoader();showChoose();
+  }catch(e){ hideLoader(); document.getElementById('loginMsg').textContent="E-mail ou mot de passe incorrect."; }
 }
 async function doForgot(){
   let email=cleanStr(document.getElementById('f-nom').value).toLowerCase();
@@ -488,7 +498,7 @@ document.getElementById('genMsg').textContent="Génération en cours...";documen
 let isSec=(currentOrder=="secondaire"); let ecole=cleanStr(safeVal(document.getElementById('ecole'))); let circ=cleanStr(safeVal(document.getElementById('circ'))),tel=isSec?cleanStr(safeVal(document.getElementById('tel2'))):cleanStr(safeVal(document.getElementById('tel'))),annee=isSec?cleanStr(safeVal(document.getElementById('annee2'))):cleanStr(safeVal(document.getElementById('annee'))),dir=isSec?cleanStr(safeVal(document.getElementById('directeur2'))):cleanStr(safeVal(document.getElementById('directeur'))); let signEl=document.getElementById('signCheck');let showSign=signEl?signEl.checked:false;let signHtml=showSign?'<div class="sign-label">Signature de l\'élève</div>':''; let eleves=[];
 for(let st of list){ let nom=cleanStr(safeVal(st.querySelector('.s-nom'))),prenom=cleanStr(safeVal(st.querySelector('.s-prenom'))),nais=cleanStr(safeVal(st.querySelector('.s-nais'))),lieu=cleanStr(safeVal(st.querySelector('.s-lieu'))),sexe=st.querySelector('.s-sexe')?cleanStr(safeVal(st.querySelector('.s-sexe'))):"",classe=cleanStr(safeVal(st.querySelector('.s-classe'))),table=cleanStr(safeVal(st.querySelector('.s-table'))); let photo=st.dataset.photo||""; if(!photo){let pi=st.querySelector('.s-photo');if(pi&&pi.files&&pi.files[0]){photo=await readFile(pi.files[0]);st.dataset.photo=photo}} eleves.push({nom:nom,prenom:prenom,nais:nais,lieu:lieu,sexe:sexe,classe:classe,table:table,photo:photo}); }
 let groupes=[];let index=0;let premier=true; while(index<eleves.length){let taille=premier?6:8;groupes.push(eleves.slice(index,index+taille));index+=taille;premier=false} let html="";
-groupes.forEach(function(groupe,gi){ let cls=(gi==0)?'page-6':'page-8';let recto="",verso=""; groupe.forEach(function(e){ if(!isSec){ recto+='<div class="school-card" style="--c:'+theme+';--bg:'+bgColor+'"><div class="top"><div><img src="IMG-20261211-WA0013(1).jpg" class="logo-ministere"><b>MINISTÈRE DES ENSEIGNEMENTS<br>MATERNEL ET PRIMAIRE</b><br>RÉPUBLIQUE DU BÉNIN<br>***</div><div>🇧🇯<br>FRATERNITÉ - JUSTICE - TRAVAIL</div><div><b>'+ecole+'</b><br>DEV: TRAVAIL-DISCIPLINE-SUCCÈS<br>Tél: '+tel+'</div></div><div class="rp">CIRCONSCRIPTION SCOLAIRE DE '+circ+'</div><div class="title"><h2>CARTE D\'IDENTITÉ SCOLAIRE</h2><h3>'+annee+'</h3></div><div class="info"><span class="lbl">NOM :</span> <b>'+e.nom+'</b><br><span class="lbl">Prénoms :</span> <b>'+e.prenom+'</b><br><span class="lbl">Né(e) le :</span> <b>'+e.nais+'</b> <span class="lbl">à</span> <b>'+e.lieu+'</b><br><span class="lbl">Sexe :</span> <b>'+e.sexe+'</b><br><span class="lbl">Classe :</span> <b>'+e.classe+'</b><br><span class="lbl">N° DE TABLE :</span> <b>'+e.table+'</b></div><div class="photo-box"><img src="'+e.photo+'"></div>'+signHtml+FLAG+'</div>'; verso+='<div class="school-card verso" style="--c:'+theme+';--bg:'+bgColor+'"><h2>'+ecole+'</h2><h3>CARTE D\'IDENTITÉ SCOLAIRE '+annee+'</h3><div class="directeur"><span class="lbl2">Le Directeur,</span><br><b>'+dir+'</b><div class="cachet-under"><img src="'+cachetSrc+'"></div></div><div class="qr-box"><img src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data='+encodeURIComponent(e.nom+'-'+e.prenom)+'"></div>'+FLAG+'</div>'; } else { let isTLE=e.classe.indexOf("TLE")==0; let labelMat=isTLE?"N° DE TABLE":"N° MATRICULE"; recto+='<div class="school-card" style="--c:'+theme+';--bg:'+bgColor+'"><div class="top"><div><img src="IMG-20261211-WA0014(1).jpg" class="logo-ministere"><b>MINISTÈRE DES ENSEIGNEMENTS<br>SECONDAIRE, TECHNIQUE ET DE LA<br>FORMATION PROFESSIONNELLE</b><br>RÉPUBLIQUE DU BÉNIN<br>***</div><div>🇧🇯<br>FRATERNITÉ - JUSTICE - TRAVAIL</div><div><b>'+ecole+'</b><br>DEV: TRAVAIL-DISCIPLINE-SUCCÈS<br>Tél: '+tel+'</div></div><div class="rp">COLLÈGE D\'ENSEIGNEMENT GÉNÉRAL - '+ecole+'</div><div class="title"><h2>CARTE D\'IDENTITÉ SCOLAIRE</h2><h3>'+annee+'</h3></div><div class="info"><span class="lbl">NOM :</span> <b>'+e.nom+'</b><br><span class="lbl">Prénoms :</span> <b>'+e.prenom+'</b><br><span class="lbl">Né(e) le :</span> <b>'+e.nais+'</b> <span class="lbl">à</span> <b>'+e.lieu+'</b><br><span class="lbl">Classe :</span> <b>'+e.classe+'</b><br><span class="lbl">'+labelMat+' :</span> <b>'+e.table+'</b></div><div class="photo-box"><img src="'+e.photo+'"></div>'+signHtml+FLAG+'</div>'; verso+='<div class="school-card verso" style="--c:'+theme+';--bg:'+bgColor+'"><h2>'+ecole+'</h2><h3>CARTE D\'IDENTITÉ SCOLAIRE '+annee+'</h3><div class="directeur"><span class="lbl2">Le Directeur,</span><br><b>'+dir+'</b><div class="cachet-under"><img src="'+cachetSrc+'"></div></div><div class="qr-box"><img src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data='+encodeURIComponent(e.nom+'-'+e.prenom)+'"></div>'+FLAG+'</div>'; } }); html+='<div class="page '+cls+'">'+recto+'</div><div class="page '+cls+'">'+verso+'</div>'; });
+groupes.forEach(function(groupe,gi){ let cls=(gi==0)?'page-6':'page-8';let recto="",verso=""; groupe.forEach(function(e){ if(!isSec){ recto+='<div class="school-card" style="--c:'+theme+';--bg:'+bgColor+'"><div class="top"><div><img src="IMG-20261211-WA0013%281%29.jpg" class="logo-ministere"><b>MINISTÈRE DES ENSEIGNEMENTS<br>MATERNEL ET PRIMAIRE</b><br>RÉPUBLIQUE DU BÉNIN<br>***</div><div>🇧🇯<br>FRATERNITÉ - JUSTICE - TRAVAIL</div><div><b>'+ecole+'</b><br>DEV: TRAVAIL-DISCIPLINE-SUCCÈS<br>Tél: '+tel+'</div></div><div class="rp">CIRCONSCRIPTION SCOLAIRE DE '+circ+'</div><div class="title"><h2>CARTE D\'IDENTITÉ SCOLAIRE</h2><h3>'+annee+'</h3></div><div class="info"><span class="lbl">NOM :</span> <b>'+e.nom+'</b><br><span class="lbl">Prénoms :</span> <b>'+e.prenom+'</b><br><span class="lbl">Né(e) le :</span> <b>'+e.nais+'</b> <span class="lbl">à</span> <b>'+e.lieu+'</b><br><span class="lbl">Sexe :</span> <b>'+e.sexe+'</b><br><span class="lbl">Classe :</span> <b>'+e.classe+'</b><br><span class="lbl">N° DE TABLE :</span> <b>'+e.table+'</b></div><div class="photo-box"><img src="'+e.photo+'"></div>'+signHtml+FLAG+'</div>'; verso+='<div class="school-card verso" style="--c:'+theme+';--bg:'+bgColor+'"><h2>'+ecole+'</h2><h3>CARTE D\'IDENTITÉ SCOLAIRE '+annee+'</h3><div class="directeur"><span class="lbl2">Le Directeur,</span><br><b>'+dir+'</b><div class="cachet-under"><img src="'+cachetSrc+'"></div></div><div class="qr-box"><img src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data='+encodeURIComponent(e.nom+'-'+e.prenom)+'"></div>'+FLAG+'</div>'; } else { let isTLE=e.classe.indexOf("TLE")==0; let labelMat=isTLE?"N° DE TABLE":"N° MATRICULE"; recto+='<div class="school-card" style="--c:'+theme+';--bg:'+bgColor+'"><div class="top"><div><img src="IMG-20261211-WA0014%281%29.jpg" class="logo-ministere"><b>MINISTÈRE DES ENSEIGNEMENTS<br>SECONDAIRE, TECHNIQUE ET DE LA<br>FORMATION PROFESSIONNELLE</b><br>RÉPUBLIQUE DU BÉNIN<br>***</div><div>🇧🇯<br>FRATERNITÉ - JUSTICE - TRAVAIL</div><div><b>'+ecole+'</b><br>DEV: TRAVAIL-DISCIPLINE-SUCCÈS<br>Tél: '+tel+'</div></div><div class="rp">COLLÈGE D\'ENSEIGNEMENT GÉNÉRAL - '+ecole+'</div><div class="title"><h2>CARTE D\'IDENTITÉ SCOLAIRE</h2><h3>'+annee+'</h3></div><div class="info"><span class="lbl">NOM :</span> <b>'+e.nom+'</b><br><span class="lbl">Prénoms :</span> <b>'+e.prenom+'</b><br><span class="lbl">Né(e) le :</span> <b>'+e.nais+'</b> <span class="lbl">à</span> <b>'+e.lieu+'</b><br><span class="lbl">Classe :</span> <b>'+e.classe+'</b><br><span class="lbl">'+labelMat+' :</span> <b>'+e.table+'</b></div><div class="photo-box"><img src="'+e.photo+'"></div>'+signHtml+FLAG+'</div>'; verso+='<div class="school-card verso" style="--c:'+theme+';--bg:'+bgColor+'"><h2>'+ecole+'</h2><h3>CARTE D\'IDENTITÉ SCOLAIRE '+annee+'</h3><div class="directeur"><span class="lbl2">Le Directeur,</span><br><b>'+dir+'</b><div class="cachet-under"><img src="'+cachetSrc+'"></div></div><div class="qr-box"><img src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data='+encodeURIComponent(e.nom+'-'+e.prenom)+'"></div>'+FLAG+'</div>'; } }); html+='<div class="page '+cls+'">'+recto+'</div><div class="page '+cls+'">'+verso+'</div>'; });
 document.getElementById('pages').innerHTML=html; document.getElementById('output').style.display='block'; document.getElementById('output').scrollIntoView({behavior:'smooth'}); let st=getStats(); st.cartes+=eleves.length; saveStats(st); document.getElementById('genMsg').textContent="✅ "+eleves.length+" cartes générées ! Page 1 = Recto, Page 2 = Verso. Clique sur IMPRIMER."; document.getElementById('genMsg').style.color="#008751";
 }catch(err){ alert("Erreur : "+err.message); }
 }
